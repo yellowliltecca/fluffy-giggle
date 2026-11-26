@@ -1,0 +1,4120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>KONTUR/04 — Интерактивная витрина 360°</title>
+  <meta name="description" content="KONTUR/04 — авангардная верхняя одежда и технологичный крой. Интерактивный 360° просмотр, каталог, лаборатория материалов и оформление заказа." />
+  <meta property="og:title" content="KONTUR/04 — Интерактивная витрина 360°" />
+  <meta property="og:description" content="KONTUR/04 — авангардная верхняя одежда и технологичный крой. Интерактивный 360° просмотр и предзаказ." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500&family=Tinos&subset=cyrillic&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #e2e4e8;
+      --card: #fff;
+      --ink: #111;
+      --mute: #7b7e84;
+      --chip: #eceef1;
+      --line: #b9bcc2;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    body {
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    input, textarea, select {
+      font: inherit;
+      color: inherit;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* ================= ARTBOARD (1500x1000) ================= */
+    #art {
+      position: absolute;
+      width: 1500px;
+      height: 1000px;
+      transform-origin: 0 0;
+      overflow: hidden;
+    }
+
+    /* Header */
+    #logo {
+      position: absolute;
+      left: 28px;
+      top: 18px;
+      font-family: "Inter Tight", sans-serif;
+      font-weight: 500;
+      font-size: 27px;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      z-index: 10;
+      cursor: pointer;
+    }
+
+    #crumb {
+      position: absolute;
+      left: 28px;
+      top: 54px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      z-index: 10;
+      text-transform: uppercase;
+    }
+
+    .pill {
+      height: 35px;
+      padding: 0 17px;
+      background: var(--card);
+      border-radius: 4px;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .pill:hover {
+      background: #f6f6f7;
+    }
+
+    .pill.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    #nav {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    #acct {
+      position: absolute;
+      top: 16px;
+      right: 28px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    #searchBtn {
+      padding: 0 11px;
+    }
+
+    #searchBtn svg {
+      display: block;
+    }
+
+    #count {
+      display: inline-block;
+      font-weight: 500;
+    }
+
+    @keyframes bump {
+      0% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-6px) scale(1.4); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    #bag.bump #count {
+      animation: bump 0.5s cubic-bezier(.3, 1.8, .5, 1);
+    }
+
+    /* Turntable Stage */
+    #stage {
+      position: absolute;
+      left: 480px;
+      top: 70px;
+      width: 540px;
+      height: 960px;
+      cursor: grab;
+      touch-action: none;
+      z-index: 2;
+    }
+
+    #stage.drag {
+      cursor: grabbing;
+    }
+
+    #stage.static {
+      cursor: default;
+    }
+
+    #art.static-mode #deg,
+    #art.static-mode #looks {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #vid, #cv {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    }
+
+    #cv {
+      z-index: 1;
+    }
+
+    #vid {
+      z-index: 2;
+    }
+
+    /* Hotspots */
+    #hotspots {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hs {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hs:hover {
+      z-index: 30;
+    }
+
+    #art.front .hs {
+      pointer-events: auto;
+    }
+
+    .pin {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.14), 0 4px 12px rgba(0, 0, 0, 0.14);
+      transform: scale(0);
+      transition: transform 0.25s ease;
+    }
+
+    #art.front .pin {
+      transform: scale(1);
+      transition: transform 0.35s cubic-bezier(.3, 1.6, .5, 1) var(--d, 0s);
+    }
+
+    .pin::before {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      animation: ping 2.2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes ping {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+
+    .tip {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 228px;
+      background: var(--card);
+      padding: 12px 14px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09);
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 0.45s cubic-bezier(.65, 0, .25, 1);
+      pointer-events: none;
+    }
+
+    .tip.left {
+      right: calc(100% + 12px);
+    }
+
+    .tip.right {
+      left: calc(100% + 12px);
+    }
+
+    .hs:hover .tip {
+      clip-path: inset(0);
+    }
+
+    .tip h4 {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .tip p {
+      color: #4a4d52;
+    }
+
+    /* Connector SVG */
+    #lines {
+      position: absolute;
+      inset: 0;
+      width: 1500px;
+      height: 1000px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    #lines path {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      transition: stroke-dashoffset 0.35s cubic-bezier(.65, 0, .25, 1);
+    }
+
+    #art.front #lines path {
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.7s cubic-bezier(.65, 0, .25, 1);
+    }
+
+    /* Degree Readout */
+    #deg {
+      position: absolute;
+      left: 50%;
+      bottom: 62px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--mute);
+      pointer-events: none;
+      z-index: 6;
+      white-space: nowrap;
+    }
+
+    #deg .bar {
+      position: relative;
+      width: 120px;
+      height: 1px;
+      background: var(--line);
+    }
+
+    #deg .dot {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink);
+      transform: translate(-50%, -50%);
+    }
+
+    #deg .num {
+      color: var(--ink);
+      min-width: 30px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Left Info Card */
+    #info {
+      position: absolute;
+      left: 18px;
+      top: 300px;
+      width: 420px;
+      padding: 36px 28px 26px 38px;
+      background: var(--card);
+      clip-path: polygon(0 0, 130px 0, 140px 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 290px) calc(100% - 8px), calc(100% - 300px) 100%, 10px 100%, 10px 120px, 0 112px);
+      z-index: 6;
+    }
+
+    #pname {
+      font-size: 13px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.45;
+    }
+
+    #pricerow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    #price {
+      font-size: 13px;
+      letter-spacing: 0.03em;
+    }
+
+    #tag {
+      font-size: 11px;
+      background: var(--chip);
+      padding: 2px 6px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    #acc {
+      margin-top: 20px;
+    }
+
+    .acc-row {
+      border-top: 1px solid var(--chip);
+    }
+
+    .acc-row:first-child {
+      border-top: 0;
+    }
+
+    .acc-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+    }
+
+    .acc-sign {
+      flex-shrink: 0;
+      margin-left: 12px;
+    }
+
+    .acc-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.45s cubic-bezier(.65, 0, .25, 1);
+    }
+
+    .acc-row.open .acc-body {
+      grid-template-rows: 1fr;
+    }
+
+    .acc-inner {
+      overflow: hidden;
+    }
+
+    .acc-text {
+      font-family: "Tinos", serif;
+      font-size: 15px;
+      line-height: 1.38;
+      padding: 4px 0 12px;
+      color: var(--ink);
+    }
+
+    /* Right Buy Card */
+    #buy {
+      position: absolute;
+      left: 1105px;
+      top: 385px;
+      width: 375px;
+      padding: 30px 26px 26px;
+      background: var(--card);
+      clip-path: polygon(0 8px, 265px 8px, 275px 0, 100% 0, 100% calc(100% - 8px), 300px calc(100% - 8px), 290px 100%, 10px 100%, 10px calc(100% - 40px), 0 calc(100% - 48px));
+      z-index: 6;
+    }
+
+    #szlabel {
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    #sizes {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    #hl {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 36px;
+      background: var(--ink);
+      z-index: 1;
+      pointer-events: none;
+      transition: left 0.45s cubic-bezier(.65, 0, .25, 1), width 0.45s cubic-bezier(.65, 0, .25, 1);
+    }
+
+    .sz {
+      height: 36px;
+      font-size: 13px;
+      background: var(--chip);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.03em;
+    }
+
+    .sz span {
+      position: relative;
+      z-index: 2;
+      transition: color 0.3s ease;
+    }
+
+    .sz.on span {
+      color: #fff;
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--mute);
+      letter-spacing: 0.02em;
+      line-height: 1.45;
+    }
+
+    .u-link {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    #actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 6px;
+    }
+
+    #save, #preorder {
+      height: 36px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    #save {
+      width: 98px;
+      flex-shrink: 0;
+      transition: background 0.25s ease;
+    }
+
+    #save.saved {
+      background: #3a3d44;
+    }
+
+    #preorder {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #preorder .lbl {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 6px;
+      transition: transform 0.45s cubic-bezier(.65, 0, .25, 1);
+    }
+
+    #preorder .lbl.a {
+      transform: translateY(0);
+    }
+
+    #preorder .lbl.b {
+      transform: translateY(100%);
+    }
+
+    #preorder.added .lbl.a {
+      transform: translateY(-100%);
+    }
+
+    #preorder.added .lbl.b {
+      transform: translateY(0);
+    }
+
+    #quickOrder {
+      margin-top: 6px;
+      width: 100%;
+      height: 34px;
+      background: var(--chip);
+      color: var(--ink);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    #quickOrder:hover {
+      background: #dfe2e7;
+    }
+
+    /* Looks Thumbnails */
+    #looks {
+      position: absolute;
+      left: 38px;
+      top: 790px;
+      display: flex;
+      gap: 10px;
+      z-index: 6;
+    }
+
+    .look {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      background: var(--chip);
+    }
+
+    .look canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: grayscale(1);
+      opacity: 0.7;
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    .look.on canvas {
+      filter: none;
+      opacity: 1;
+    }
+
+    .look i {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-color: var(--ink);
+      border-style: solid;
+      border-width: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .look.on i {
+      opacity: 1;
+    }
+
+    .look .tl { top: -3px; left: -3px; border-top-width: 1.5px; border-left-width: 1.5px; }
+    .look .tr { top: -3px; right: -3px; border-top-width: 1.5px; border-right-width: 1.5px; }
+    .look .bl { bottom: -3px; left: -3px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+    .look .br { bottom: -3px; right: -3px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
+    /* Flying Add-to-Bag Thumbnail */
+    .fly {
+      position: absolute;
+      width: 60px;
+      height: 80px;
+      background: #fff;
+      padding: 3px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .fly canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* ================= VIEWPORT OVERLAYS & DRAWERS ================= */
+    #backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.26);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+    }
+
+    #backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .panel {
+      position: fixed;
+      background: var(--card);
+      color: var(--ink);
+      z-index: 110;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s cubic-bezier(.65, 0, .25, 1), transform 0.38s cubic-bezier(.65, 0, .25, 1);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 36px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
+    }
+
+    .panel.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Right side drawer (Cart) */
+    .drawer-right {
+      top: 18px;
+      right: 18px;
+      bottom: 18px;
+      width: min(450px, calc(100vw - 36px));
+      transform: translateX(32px);
+      clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    }
+
+    .drawer-right.open {
+      transform: translateX(0);
+    }
+
+    /* Centered Editorial Modals */
+    .modal-center {
+      top: 50%;
+      left: 50%;
+      width: min(980px, calc(100vw - 36px));
+      transform: translate(-50%, calc(-50% + 18px));
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    }
+
+    .modal-center.narrow {
+      width: min(640px, calc(100vw - 36px));
+    }
+
+    .modal-center.open {
+      transform: translate(-50%, -50%);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 26px 18px;
+      border-bottom: 1px solid var(--chip);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-sub {
+      font-size: 11px;
+      color: var(--mute);
+      letter-spacing: 0.04em;
+    }
+
+    .close-btn {
+      height: 30px;
+      padding: 0 10px;
+      background: var(--chip);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .close-btn:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .panel-body {
+      padding: 24px 26px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .panel-foot {
+      padding: 18px 26px 22px;
+      border-top: 1px solid var(--chip);
+      flex-shrink: 0;
+      background: var(--card);
+    }
+
+    /* Shared UI primitives inside panels */
+    .btn-primary {
+      height: 40px;
+      padding: 0 18px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease;
+    }
+
+    .btn-primary:hover {
+      background: #2b2d33;
+    }
+
+    .btn-primary.full {
+      width: 100%;
+    }
+
+    .btn-sec {
+      height: 40px;
+      padding: 0 16px;
+      background: var(--chip);
+      color: var(--ink);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .btn-sec:hover {
+      background: #dfe2e7;
+    }
+
+    .chip-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      background: var(--chip);
+      color: var(--ink);
+      padding: 2px 6px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .serif {
+      font-family: "Tinos", serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    /* Catalog Grid */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .filter-tab {
+      height: 32px;
+      padding: 0 12px;
+      background: var(--chip);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .filter-tab.on {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .cat-card {
+      background: #f7f8fa;
+      padding: 16px;
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      border: 1px solid transparent;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .cat-card.current {
+      border-color: var(--ink);
+      background: #fff;
+    }
+
+    .cat-thumb {
+      width: 112px;
+      height: 148px;
+      background: var(--bg);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cat-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .cat-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cat-code {
+      font-size: 10.5px;
+      color: var(--mute);
+      letter-spacing: 0.05em;
+    }
+
+    .cat-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.4;
+      margin-top: 4px;
+    }
+
+    .cat-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .cat-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .cat-actions button {
+      height: 32px;
+      font-size: 10.5px;
+      padding: 0 10px;
+      flex: 1;
+    }
+
+    /* Cart Drawer */
+    .cart-empty {
+      text-align: center;
+      padding: 60px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .cart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--chip);
+    }
+
+    .cart-thumb {
+      width: 72px;
+      height: 92px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .cart-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cart-meta {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .cart-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      line-height: 1.35;
+      letter-spacing: 0.03em;
+    }
+
+    .cart-sub {
+      font-size: 11px;
+      color: var(--mute);
+      text-transform: uppercase;
+    }
+
+    .cart-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      background: var(--chip);
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .qty-btn:hover {
+      background: #dfe2e7;
+    }
+
+    .qty-val {
+      min-width: 26px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .del-btn {
+      font-size: 10.5px;
+      color: var(--mute);
+      text-transform: uppercase;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .del-btn:hover {
+      color: var(--ink);
+    }
+
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .sum-row.mute {
+      color: var(--mute);
+      font-size: 11px;
+    }
+
+    .sum-row.total {
+      font-weight: 500;
+      font-size: 14px;
+      padding-top: 10px;
+      margin-top: 8px;
+      margin-bottom: 16px;
+      border-top: 1px solid var(--chip);
+    }
+
+    /* Checkout Form */
+    .chk-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 28px;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mute);
+      margin-bottom: 6px;
+    }
+
+    .field-inp {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      background: var(--chip);
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .field-inp:focus {
+      border-color: var(--ink);
+      background: #fff;
+    }
+
+    .field-err {
+      color: #b42318;
+      font-size: 11px;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .field-err.show {
+      display: block;
+    }
+
+    .opt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .opt-card {
+      padding: 10px 11px;
+      background: var(--chip);
+      border: 1px solid transparent;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .opt-card.on {
+      border-color: var(--ink);
+      background: #fff;
+    }
+
+    .opt-title {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 1.35;
+    }
+
+    .opt-desc {
+      font-size: 10px;
+      color: var(--mute);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .chk-summary {
+      background: #f7f8fa;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chk-confirm {
+      text-align: center;
+      padding: 26px 14px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .order-badge {
+      display: inline-block;
+      background: var(--ink);
+      color: #fff;
+      padding: 6px 14px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      margin-bottom: 18px;
+    }
+
+    .confirm-box {
+      background: #f7f8fa;
+      padding: 16px 18px;
+      text-align: left;
+      margin: 20px 0 24px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    /* About (О нас) */
+    .about-hero {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--chip);
+      margin-bottom: 24px;
+    }
+
+    .about-mark {
+      font-family: "Inter Tight", sans-serif;
+      font-size: 46px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    .principles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .pr-card {
+      background: #f7f8fa;
+      padding: 18px;
+    }
+
+    .pr-num {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding-top: 20px;
+      border-top: 1px solid var(--chip);
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    .studio-lbl {
+      font-size: 10.5px;
+      color: var(--mute);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    /* Collections */
+    .caps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .cap-card {
+      min-width: 0;
+      background: #f7f8fa;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid transparent;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .cap-card > div {
+      min-width: 0;
+    }
+
+    .cap-card:hover {
+      border-color: var(--ink);
+      background: #fff;
+    }
+
+    .cap-visual {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--bg);
+      margin-bottom: 14px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .cap-visual canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cap-title {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .cap-items {
+      margin: 12px 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cap-item-link {
+      font-size: 11px;
+      text-align: left;
+      padding: 6px 8px;
+      background: var(--card);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .cap-item-link span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .cap-item-link span:last-child {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .cap-item-link:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* Explore / Fabric Lab */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+    }
+
+    .swatch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      padding: 12px 14px;
+      background: var(--chip);
+      text-align: left;
+      border: 1px solid transparent;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-btn.on {
+      background: #fff;
+      border-color: var(--ink);
+    }
+
+    .swatch-stage {
+      background: #f7f8fa;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .swatch-viewport {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .swatch-viewport canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .zoom-bar {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .zoom-btn {
+      height: 26px;
+      padding: 0 9px;
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 11px;
+    }
+
+    .zoom-btn.on {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .spec-cell {
+      background: #fff;
+      padding: 10px;
+    }
+
+    .spec-k {
+      font-size: 10px;
+      color: var(--mute);
+      text-transform: uppercase;
+    }
+
+    .spec-v {
+      font-size: 12px;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    /* Search / Account / Size Table */
+    .search-input-wrap {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .search-res {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px;
+      background: #f7f8fa;
+      text-align: left;
+      width: 100%;
+      transition: background 0.15s ease;
+    }
+
+    .search-row:hover {
+      background: #eceef1;
+    }
+
+    .search-row canvas {
+      width: 48px;
+      height: 62px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .size-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .size-table th, .size-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--chip);
+    }
+
+    .size-table th {
+      font-size: 10.5px;
+      color: var(--mute);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 500;
+    }
+
+    .acct-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    /* Responsive adjustments for modals on narrow screens */
+    @media (max-width: 820px) {
+      .cat-grid, .chk-grid, .about-hero, .principles, .studio-grid, .caps-grid, .lab-grid, .field-row, .opt-grid {
+        grid-template-columns: 1fr;
+      }
+      .panel-head, .panel-body, .panel-foot {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= MAIN SCALABLE ARTBOARD (1500x1000) ================= -->
+  <div id="art">
+    <!-- Header -->
+    <div id="logo" role="button" tabindex="0" aria-label="На главную KONTUR/04">KONTUR/04</div>
+    <div id="crumb">ГЛАВНАЯ &gt; КАТАЛОГ &gt; КУРТКИ И ПУХОВИКИ</div>
+
+    <nav id="nav" aria-label="Основная навигация">
+      <button class="pill" type="button" data-open="catalog">Каталог</button>
+      <button class="pill" type="button" data-open="collections">Коллекции</button>
+      <button class="pill" type="button" data-open="explore">Исследовать</button>
+      <button class="pill" type="button" data-open="about">О нас</button>
+    </nav>
+
+    <div id="acct">
+      <button id="searchBtn" class="pill" type="button" data-open="search" aria-label="Поиск по каталогу">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="7" />
+          <line x1="15.8" y1="15.8" x2="21.2" y2="21.2" />
+        </svg>
+      </button>
+      <button id="loginBtn" class="pill" type="button" data-open="account">Войти</button>
+      <button id="bag" class="pill" type="button" data-open="cart">Корзина/<b id="count">0</b></button>
+    </div>
+
+    <!-- Turntable Stage -->
+    <div id="stage">
+      <video
+        id="vid"
+        src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261107_112151_ae5c9a8f-07da-4b83-8dd8-47c762a5dfc0.mp4"
+        muted
+        playsinline
+        loop
+        autoplay
+        preload="auto"
+        crossorigin="anonymous"
+      ></video>
+      <canvas id="cv" width="1080" height="1920"></canvas>
+      <div id="hotspots"></div>
+    </div>
+
+    <!-- Connector Lines -->
+    <svg id="lines" viewBox="0 0 1500 1000" width="1500" height="1000" aria-hidden="true">
+      <path d="M438 395H562L592 362H618" pathLength="1" />
+      <path d="M1105 600H962L937 478H900" pathLength="1" />
+    </svg>
+
+    <!-- Degree Readout -->
+    <div id="deg">
+      <span>ТЯНИТЕ ДЛЯ ВРАЩЕНИЯ</span>
+      <span class="bar"><span class="dot" id="degDot"></span></span>
+      <span class="num" id="degNum">000°</span>
+    </div>
+
+    <!-- Left Info Card -->
+    <section id="info" aria-label="Информация о товаре">
+      <h1 id="pname">Металлизированный пуховик<br />с топографическим принтом</h1>
+      <div id="pricerow">
+        <span id="price">112 000 ₽</span>
+        <span id="tag">ПРЕДЗАКАЗ</span>
+      </div>
+      <div id="acc"></div>
+    </section>
+
+    <!-- Right Size & Buy Card -->
+    <section id="buy" aria-label="Выбор размера и покупка">
+      <div id="szlabel">РАЗМЕР</div>
+      <div id="sizes">
+        <div id="hl"></div>
+        <button class="sz" type="button" data-size="XS/S"><span>XS/S</span></button>
+        <button class="sz on" type="button" data-size="M/L"><span>M/L</span></button>
+        <button class="sz" type="button" data-size="XL/2XL"><span>XL/2XL</span></button>
+      </div>
+      <p class="note"><span id="modelNote">Рост модели 172 см, размер M/L.</span> <button id="sgLink" class="u-link" type="button">Таблица размеров</button></p>
+
+      <div id="actions">
+        <button id="save" type="button">Сохранить</button>
+        <button id="preorder" type="button">
+          <span class="lbl a" id="ctaMain">Оформить предзаказ</span>
+          <span class="lbl b">Добавлено в корзину</span>
+        </button>
+      </div>
+      <button id="quickOrder" type="button">Заказать в 1 клик</button>
+
+      <p class="note">Оплата долями без переплат при оформлении. <button id="instLink" class="u-link" type="button">Подробнее</button></p>
+    </section>
+
+    <!-- Looks Thumbnails (Front / Back) -->
+    <div id="looks" aria-label="Ракурсы модели">
+      <button class="look on" type="button" data-ang="0" aria-label="Вид спереди">
+        <canvas id="thumbFront" width="96" height="96"></canvas>
+        <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+      </button>
+      <button class="look" type="button" data-ang="0.5" aria-label="Вид сзади">
+        <canvas id="thumbBack" width="96" height="96"></canvas>
+        <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAYS, DRAWERS & MODALS ================= -->
+  <div id="backdrop" aria-hidden="true"></div>
+
+  <!-- 1. КАТАЛОГ -->
+  <div id="modal-catalog" class="panel modal-center" role="dialog" aria-modal="true" aria-label="Каталог KONTUR/04">
+    <div class="panel-head">
+      <div class="panel-title">КАТАЛОГ KONTUR/04 <span class="panel-sub">02 МОДЕЛИ</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar" id="catFilters"></div>
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+  </div>
+
+  <!-- 2. КОЛЛЕКЦИИ -->
+  <div id="modal-collections" class="panel modal-center" role="dialog" aria-modal="true" aria-label="Коллекции KONTUR/04">
+    <div class="panel-head">
+      <div class="panel-title">КОЛЛЕКЦИИ <span class="panel-sub">ОСЕНЬ—ЗИМА 2026</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body">
+      <div class="caps-grid" id="capsGrid"></div>
+    </div>
+  </div>
+
+  <!-- 3. ИССЛЕДОВАТЬ (ЛАБОРАТОРИЯ МАТЕРИАЛОВ) -->
+  <div id="modal-explore" class="panel modal-center" role="dialog" aria-modal="true" aria-label="Исследовать материалы">
+    <div class="panel-head">
+      <div class="panel-title">ИССЛЕДОВАТЬ <span class="panel-sub">ЛАБОРАТОРИЯ МАТЕРИАЛОВ И ШВОВ</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body">
+      <div class="lab-grid">
+        <div>
+          <p class="serif" style="margin-bottom:16px;">Каждое изделие KONTUR/04 проектируется как архитектурная оболочка: от микроструктуры волокна и водоотталкивающих мембран до геометрии термосварных швов.</p>
+          <div class="swatch-list" id="swatchList"></div>
+        </div>
+        <div class="swatch-stage">
+          <div class="swatch-viewport">
+            <canvas id="swatchCanvas" width="480" height="240"></canvas>
+            <div class="zoom-bar" id="zoomBar">
+              <button class="zoom-btn on" type="button" data-zoom="1">1×</button>
+              <button class="zoom-btn" type="button" data-zoom="2">2×</button>
+              <button class="zoom-btn" type="button" data-zoom="4">4×</button>
+            </div>
+          </div>
+          <div>
+            <div id="labTitle" style="font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;"></div>
+            <p id="labDesc" class="serif" style="font-size:15px;margin-top:6px;color:#333;"></p>
+          </div>
+          <div class="spec-grid" id="labSpecs"></div>
+          <button id="labOpenItem" class="btn-primary full" type="button">Открыть изделие в 360°</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. О НАС -->
+  <div id="modal-about" class="panel modal-center" role="dialog" aria-modal="true" aria-label="О бренде KONTUR/04">
+    <div class="panel-head">
+      <div class="panel-title">О НАС <span class="panel-sub">МАНИФЕСТ И СТУДИЯ</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body">
+      <div class="about-hero">
+        <div>
+          <div class="about-mark">KONTUR/04</div>
+          <div class="chip-tag">МОСКВА · ОСНОВАН В 2024</div>
+        </div>
+        <p class="serif">
+          KONTUR/04 — независимая студия авангардной и технологичной верхней одежды. Мы исследуем форму, топографический рельеф и функциональные материалы на стыке промышленного дизайна, архитектуры и утилитарной моды.
+        </p>
+      </div>
+
+      <div class="principles">
+        <div class="pr-card">
+          <div class="pr-num">01 / ТОПОГРАФИЯ ФОРМЫ</div>
+          <p class="serif" style="font-size:15px;">Каждый силуэт строится от объемного макета и карты высот. Крой повторяет естественную пластику движения и формирует узнаваемый скульптурный контур.</p>
+        </div>
+        <div class="pr-card">
+          <div class="pr-num">02 / ПЕРЕРАБОТАННЫЕ МЕМБРАНЫ</div>
+          <p class="serif" style="font-size:15px;">Мы работаем с сертифицированным переработанным нейлоном, трехслойными штормовыми мембранами 20K и регенерированным пухом, исключая первичный пластик в упаковке.</p>
+        </div>
+        <div class="pr-card">
+          <div class="pr-num">03 / ЛИМИТИРОВАННЫЕ ТИРАЖИ</div>
+          <p class="serif" style="font-size:15px;">Коллекции выходят номерными капсулами и производятся малыми партиями и по системе предзаказа — без перепроизводства и сезонных остатков.</p>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <div>
+          <div class="studio-lbl">ШОУРУМ И АТЕЛЬЕ</div>
+          <div>Москва, Столешников пер., 11, стр. 2<br />Ежедневно с 12:00 до 21:00</div>
+        </div>
+        <div>
+          <div class="studio-lbl">СВЯЗЬ И ЗАКАЗЫ</div>
+          <div>atelier@kontur04.ru<br />+7 (495) 004-04-04</div>
+        </div>
+        <div>
+          <div class="studio-lbl">ПОРТФОЛИО-ИЗДАНИЕ</div>
+          <div>KONTUR/04 · Цифровой флагман<br />Интерактивная 360° витрина · 2026</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. КОРЗИНА (ПРАВЫЙ ДРОВЕР) -->
+  <div id="modal-cart" class="panel drawer-right" role="dialog" aria-modal="true" aria-label="Корзина">
+    <div class="panel-head">
+      <div class="panel-title">КОРЗИНА <span class="panel-sub" id="cartHeadCount">0 ПОЗИЦИЙ</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body" id="cartBody"></div>
+    <div class="panel-foot" id="cartFoot"></div>
+  </div>
+
+  <!-- 6. ОФОРМЛЕНИЕ ЗАКАЗА -->
+  <div id="modal-checkout" class="panel modal-center" role="dialog" aria-modal="true" aria-label="Оформление заказа">
+    <div class="panel-head">
+      <div class="panel-title">ОФОРМЛЕНИЕ ЗАКАЗА <span class="panel-sub">KONTUR/04 · ЗАЯВКА</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body" id="checkoutBody"></div>
+  </div>
+
+  <!-- 7. ПОИСК -->
+  <div id="modal-search" class="panel modal-center narrow" role="dialog" aria-modal="true" aria-label="Поиск по каталогу">
+    <div class="panel-head">
+      <div class="panel-title">ПОИСК <span class="panel-sub">КАТАЛОГ KONTUR/04</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body">
+      <div class="search-input-wrap">
+        <input id="searchInput" class="field-inp" type="text" placeholder="Поиск по названию, материалу, коду (например: пуховик, деним, 3L)..." />
+      </div>
+      <div class="search-res" id="searchRes"></div>
+    </div>
+  </div>
+
+  <!-- 8. ВОЙТИ / КАБИНЕТ -->
+  <div id="modal-account" class="panel modal-center narrow" role="dialog" aria-modal="true" aria-label="Личный кабинет">
+    <div class="panel-head">
+      <div class="panel-title">КАБИНЕТ КЛИЕНТА <span class="panel-sub" id="acctStatus">ГОСТЬ</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body" id="accountBody"></div>
+  </div>
+
+  <!-- 9. ТАБЛИЦА РАЗМЕРОВ -->
+  <div id="modal-sizes" class="panel modal-center narrow" role="dialog" aria-modal="true" aria-label="Таблица размеров">
+    <div class="panel-head">
+      <div class="panel-title">ТАБЛИЦА РАЗМЕРОВ <span class="panel-sub">ИЗМЕРЕНИЯ ИЗДЕЛИЯ (СМ)</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body">
+      <p class="serif" id="sizeModalIntro"></p>
+      <table class="size-table">
+        <thead>
+          <tr>
+            <th>Размер</th>
+            <th>Обхват груди</th>
+            <th>Талия</th>
+            <th>Длина</th>
+            <th>Рекомендуемый рост</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>XS/S</strong></td>
+            <td>124 см</td>
+            <td>76 см</td>
+            <td>66 / 106 см</td>
+            <td>162–174 см</td>
+          </tr>
+          <tr>
+            <td><strong>M/L</strong></td>
+            <td>132 см</td>
+            <td>82 см</td>
+            <td>70 / 109 см</td>
+            <td>172–184 см</td>
+          </tr>
+          <tr>
+            <td><strong>XL/2XL</strong></td>
+            <td>140 см</td>
+            <td>88 см</td>
+            <td>74 / 112 см</td>
+            <td>182–194 см</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:0;">Все силуэты KONTUR/04 имеют архитектурный оверсайз-крой. Выбирайте привычный размер для задуманного объема или на размер меньше для более собранной посадки.</p>
+    </div>
+  </div>
+
+  <!-- 10. ОПЛАТА ДОЛЯМИ (ПОДРОБНЕЕ) -->
+  <div id="modal-instalment" class="panel modal-center narrow" role="dialog" aria-modal="true" aria-label="Оплата долями">
+    <div class="panel-head">
+      <div class="panel-title">ОПЛАТА ДОЛЯМИ <span class="panel-sub">4 ПЛАТЕЖА · 0% ПЕРЕПЛАТ</span></div>
+      <button class="close-btn" type="button" data-close>Закрыть [×]</button>
+    </div>
+    <div class="panel-body" id="instalmentBody"></div>
+  </div>
+
+  <script>
+    (() => {
+      /* ================= CATALOG DATA (RUSSIAN) ================= */
+      const PRODUCTS = [
+        {
+          id: 'puffer',
+          num: '01',
+          code: 'K04-JKT-01',
+          type: 'video',
+          nameHtml: 'Металлизированный пуховик<br />с топографическим принтом',
+          name: 'Металлизированный пуховик с топографическим принтом',
+          category: 'КУРТКИ И ПУХОВИКИ',
+          capsule: '01 // ТОПОГРАФИЯ',
+          price: 112000,
+          tag: 'ПРЕДЗАКАЗ',
+          cta: 'Оформить предзаказ',
+          modelNote: 'Рост модели 172 см, размер M/L.',
+          hotspots: [
+            {
+              x: 0.47, y: 0.22,
+              title: 'Двухзамковая молния',
+              text: 'Металлическая молния с двумя бегунками и литым пуллером до самого верха высокого воротника-стойки.'
+            },
+            {
+              x: 0.38, y: 0.285,
+              title: 'Топографический принт',
+              text: 'Карта высот нанесена от края до края — каждая деталь кроя имеет уникальный рельефный рисунок.'
+            },
+            {
+              x: 0.63, y: 0.385,
+              title: 'Утепленные карманы',
+              text: 'Глубокие карманы с флисовой подкладкой, расположенные на удобной высоте для рук.'
+            }
+          ],
+          accordion: [
+            {
+              key: 'description',
+              title: 'Описание',
+              text: 'Объемный укороченный пуховик из рипстопа цвета жидкого серебра с сплошным топографическим принтом. Высокий воротник-стойка, двухзамковая молния и глубокие карманы для рук. Свободный квадратный силуэт.'
+            },
+            {
+              key: 'materials',
+              title: 'Материалы',
+              text: 'Верх: 100% переработанный нейлон с металлизированным покрытием. Наполнитель: 80/20 переработанный пух. Подкладка: 100% переработанный полиэстер.'
+            },
+            {
+              key: 'size-guide',
+              title: 'Таблица размеров',
+              text: 'XS/S: обхват груди 124 см. M/L: обхват груди 132 см. XL/2XL: обхват груди 140 см. Крой оверсайз; выбирайте свой привычный размер для задуманного объема.'
+            },
+            {
+              key: 'packaging',
+              title: 'Упаковка',
+              text: 'Складывается в многоразовый мешок на кулиске и отправляется в коробке из переработанного картона. Без использования пластика.'
+            },
+            {
+              key: 'shipping',
+              title: 'Доставка и возврат',
+              text: 'Отправка предзаказов занимает 4–6 недель. Бесплатный возврат в течение 30 дней с момента получения.'
+            }
+          ]
+        },
+        {
+          id: 'denim',
+          num: '02',
+          code: 'K04-DNM-02',
+          type: 'photo',
+          nameHtml: 'Широкие джинсы плотного<br />денима «Графит»',
+          name: 'Широкие джинсы плотного денима «Графит»',
+          category: 'БРЮКИ И ДЕНИМ',
+          capsule: '03 // АРХИВ 2026',
+          price: 44000,
+          tag: 'В НАЛИЧИИ',
+          cta: 'Добавить в корзину',
+          modelNote: 'Рост модели 178 см, размер M/L.',
+          hotspots: [
+            {
+              x: 0.50, y: 0.23,
+              title: 'Архитектурный пояс',
+              text: 'Усиленный двойной пояс с металлической пуговицей-болтом из матовой стали и скрытой регулировкой посадки.'
+            },
+            {
+              x: 0.36, y: 0.275,
+              title: 'Контрастная строчка',
+              text: 'Усиленная двойная отстрочка карманов и гульфика армированной нитью на плотном селвидж-дениме.'
+            },
+            {
+              x: 0.62, y: 0.53,
+              title: 'Японский селвидж 15 oz',
+              text: 'Плотный хлопковый деним с графитовой минеральной пропиткой и широким архитектурным кроем штанин.'
+            }
+          ],
+          accordion: [
+            {
+              key: 'description',
+              title: 'Описание',
+              text: 'Широкие архитектурные джинсы из плотного японского денима графитового оттенка. Средняя посадка, глубокие карманы и скульптурный прямой силуэт.'
+            },
+            {
+              key: 'materials',
+              title: 'Материалы',
+              text: '100% органический хлопок селвидж 15 oz (510 г/м²). Фурнитура: матовая нержавеющая сталь с лазерной гравировкой KONTUR/04.'
+            },
+            {
+              key: 'size-guide',
+              title: 'Таблица размеров',
+              text: 'XS/S: талия 76 см, длина 106 см. M/L: талия 82 см, длина 109 см. XL/2XL: талия 88 см, длина 112 см. Свободный прямой силуэт.'
+            },
+            {
+              key: 'packaging',
+              title: 'Упаковка',
+              text: 'Поставляется в многоразовом пыльнике из неотбеленного хлопка и коробке из переработанного картона.'
+            },
+            {
+              key: 'shipping',
+              title: 'Доставка и возврат',
+              text: 'Отправка со склада в Москве за 1–2 рабочих дня. Бесплатный возврат в течение 30 дней с момента получения.'
+            }
+          ]
+        }
+      ];
+
+      const UPLOADED_PHOTOS = {
+        jacket: { url: '/assets/aistudio/image_8f7bc10a.png', yStart: 0.17, yEnd: 0.79 },
+        jeans: { url: '/assets/aistudio/image_6a53d6df.png', yStart: 0.16, yEnd: 0.84 }
+      };
+
+      const CAPSULES = [
+        {
+          id: 'topo',
+          title: '01 // ТОПОГРАФИЯ',
+          desc: 'Картографический рельеф, перенесенный на металлизированный рипстоп. Объемные пропорции и контурная инженерия кроя.',
+          featured: 'puffer',
+          useModelPreview: true,
+          items: ['puffer', 'denim']
+        },
+        {
+          id: 'liquid',
+          title: '02 // ЖИДКИЙ МЕТАЛЛ',
+          desc: 'Светоотражающее покрытие жидкого серебра и утепление 80/20. Защита от холода и ветра в монохромной палитре.',
+          featured: 'puffer',
+          photo: UPLOADED_PHOTOS.jacket,
+          items: ['puffer']
+        },
+        {
+          id: 'archive',
+          title: '03 // АРХИВ 2026',
+          desc: 'Тяжелый японский селвидж 15 oz, минеральная графитовая пропитка и свободный утилитарный силуэт ограниченного тиража.',
+          featured: 'denim',
+          photo: UPLOADED_PHOTOS.jeans,
+          items: ['denim']
+        }
+      ];
+
+      const MATERIALS_LAB = [
+        {
+          id: 'ripstop',
+          productId: 'puffer',
+          name: 'РИПСТОП «ЖИДКОЕ СЕРЕБРО»',
+          tag: 'ПУХОВИК · K04-JKT-01',
+          desc: 'Армированный переработанный нейлон с микросеткой рипстоп, металлизированным вакуумным напылением и сплошной сублимационной картой высот.',
+          specs: [
+            { k: 'Температура', v: 'до −25 °C' },
+            { k: 'Водостойкость', v: '12 000 мм' },
+            { k: 'Конструкция', v: 'Пуховые пакеты 80/20' }
+          ]
+        },
+        {
+          id: 'selvedge',
+          productId: 'denim',
+          name: 'СЕЛВИДЖ ДЕНИМ «ГРАФИТ» 15 OZ',
+          tag: 'ДЖИНСЫ · K04-DNM-02',
+          desc: 'Плотный японский деним челночного ткачества с глубокой графитовой пропиткой. Со временем формирует индивидуальный контрастный рельеф складок.',
+          specs: [
+            { k: 'Плотность', v: '510 г/м² (15 oz)' },
+            { k: 'Состав', v: '100% органический хлопок' },
+            { k: 'Сборка', v: 'Цепной стежок + болты' }
+          ]
+        }
+      ];
+
+      /* ================= DOM REFS ================= */
+      const art = document.getElementById('art');
+      const logo = document.getElementById('logo');
+      const crumb = document.getElementById('crumb');
+      const stage = document.getElementById('stage');
+      const vid = document.getElementById('vid');
+      const cv = document.getElementById('cv');
+      const cctx = cv.getContext('2d');
+      const hotspotsEl = document.getElementById('hotspots');
+      const degDot = document.getElementById('degDot');
+      const degNum = document.getElementById('degNum');
+      const pnameEl = document.getElementById('pname');
+      const priceEl = document.getElementById('price');
+      const tagEl = document.getElementById('tag');
+      const accEl = document.getElementById('acc');
+      const modelNoteEl = document.getElementById('modelNote');
+      const ctaMainEl = document.getElementById('ctaMain');
+      const thumbFront = document.getElementById('thumbFront');
+      const thumbBack = document.getElementById('thumbBack');
+      const looks = Array.from(document.querySelectorAll('#looks .look'));
+      const hl = document.getElementById('hl');
+      const sizeBtns = Array.from(document.querySelectorAll('#sizes .sz'));
+      const sgLink = document.getElementById('sgLink');
+      const instLink = document.getElementById('instLink');
+      const saveBtn = document.getElementById('save');
+      const preorderBtn = document.getElementById('preorder');
+      const quickOrderBtn = document.getElementById('quickOrder');
+      const bagBtn = document.getElementById('bag');
+      const countEl = document.getElementById('count');
+      const loginBtn = document.getElementById('loginBtn');
+      const backdrop = document.getElementById('backdrop');
+
+      /* ================= HELPERS ================= */
+      const wrap = (x) => ((x % 1) + 1) % 1;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const fmtPrice = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+
+      function getProduct(id) {
+        return PRODUCTS.find((p) => p.id === id) || PRODUCTS[0];
+      }
+
+      /* ================= ARTBOARD SCALING ================= */
+      let K = 1;
+      function fit() {
+        K = Math.min(window.innerWidth / 1500, window.innerHeight / 1000);
+        art.style.left = (window.innerWidth / 2) + 'px';
+        art.style.top = (window.innerHeight / 2) + 'px';
+        art.style.transform = `scale(${K}) translate(-750px,-500px)`;
+      }
+      fit();
+      window.addEventListener('resize', fit);
+
+      /* ================= APP STATE ================= */
+      let currentId = 'puffer';
+      let selectedSize = 'M/L';
+      let savedIds = new Set();
+      let cart = []; // { productId, size, qty }
+      let orders = []; // placed orders history
+      let user = null; // { name, email }
+      let activeModal = null;
+      let catalogFilter = 'ВСЕ';
+      let labIndex = 0;
+      let labZoom = 1;
+      let accountTab = 'login';
+      let checkoutDelivery = 'courier';
+      let checkoutPayment = 'card';
+
+      /* ================= VIDEO FRAME CACHE (FLAGSHIP PUFFER) ================= */
+      let NF = 0;
+      let frames = [];
+      let videoReady = false;
+      let cacheStarted = false;
+      let cacheDone = false;
+      let pendingLookAng = null;
+      let cachedBgColor = '#e2e4e8';
+      let pufferThumbFront = document.createElement('canvas');
+      pufferThumbFront.width = 96;
+      pufferThumbFront.height = 96;
+      let pufferThumbBack = document.createElement('canvas');
+      pufferThumbBack.width = 96;
+      pufferThumbBack.height = 96;
+      let pufferPreview = document.createElement('canvas');
+      pufferPreview.width = 366;
+      pufferPreview.height = 648;
+
+      let ang = 0;
+      let vel = 0;
+      let idle = 0;
+      let dragging = false;
+      let tween = null;
+      let lastX = 0;
+      let lastT = 0;
+      let vEst = 0;
+      let decoding = false;
+      let shown = -1;
+      let want = -1;
+
+      function drawCover(ctx, src, cw, ch) {
+        const iw = src.videoWidth || src.width;
+        const ih = src.videoHeight || src.height;
+        if (!iw || !ih) return;
+        const s = Math.max(cw / iw, ch / ih);
+        const w = iw * s;
+        const h = ih * s;
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.drawImage(src, (cw - w) / 2, (ch - h) / 2, w, h);
+      }
+
+      function drawThumbCrop(canvas, src) {
+        const iw = src.videoWidth || src.width;
+        const ih = src.videoHeight || src.height;
+        if (!iw || !ih) return;
+        const sw = iw * 0.62;
+        const sx = (iw - sw) / 2;
+        const sy = ih * 0.07;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(src, sx, sy, sw, sw, 0, 0, canvas.width, canvas.height);
+      }
+
+      /* ================= HIGH-CRAFT 360° PROCEDURAL GARMENTS (ITEMS 2–4) ================= */
+      function renderProceduralGarment(ctx, itemId, a, w, h) {
+        const theta = wrap(a) * Math.PI * 2;
+        const cosT = Math.cos(theta); // 1 = front, -1 = back
+        const sinT = Math.sin(theta); // -1..1 side rotation
+        const isBack = cosT < 0;
+        const faceFactor = Math.abs(cosT); // 1 on front/back, 0 on profile
+        const widthScale = 0.62 + 0.38 * faceFactor;
+        const cx = w * 0.5;
+
+        ctx.clearRect(0, 0, w, h);
+        // Backdrop fill matching --bg
+        ctx.fillStyle = cachedBgColor;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle studio vertical softbox vignette
+        const bgGrad = ctx.createRadialGradient(cx + sinT * w * 0.06, h * 0.42, w * 0.08, cx, h * 0.48, w * 0.72);
+        bgGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+        bgGrad.addColorStop(1, 'rgba(0,0,0,0.04)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Ground shadow
+        ctx.save();
+        ctx.translate(cx, h * 0.875);
+        ctx.scale(1, 0.16);
+        const shGrad = ctx.createRadialGradient(0, 0, w * 0.04, 0, 0, w * 0.28 * widthScale);
+        shGrad.addColorStop(0, 'rgba(17,17,17,0.22)');
+        shGrad.addColorStop(1, 'rgba(17,17,17,0)');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Subtle architectural scale ticks on floor
+        ctx.save();
+        ctx.strokeStyle = 'rgba(17,17,17,0.08)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, h * 0.875, w * 0.24, h * 0.018, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        const lightX = cx - sinT * w * 0.18;
+
+        if (itemId === 'denim') {
+          drawDenim360(ctx, cx, w, h, widthScale, sinT, cosT, isBack, faceFactor, lightX);
+        } else if (itemId === 'parka') {
+          drawParka360(ctx, cx, w, h, widthScale, sinT, cosT, isBack, faceFactor, lightX);
+        } else if (itemId === 'longsleeve') {
+          drawLongsleeve360(ctx, cx, w, h, widthScale, sinT, cosT, isBack, faceFactor, lightX);
+        }
+      }
+
+      function drawDenim360(ctx, cx, w, h, ws, sinT, cosT, isBack, faceFactor, lightX) {
+        const topY = h * 0.20;
+        const hipY = h * 0.34;
+        const botY = h * 0.84;
+        const waistW = w * 0.205 * ws;
+        const hipW = w * 0.255 * ws;
+        const legOuterW = w * 0.265 * ws;
+        const gapHalf = w * 0.016 * faceFactor;
+        const shift = sinT * w * 0.045;
+
+        // Waistband inner dark ellipse
+        ctx.fillStyle = '#181a1f';
+        ctx.beginPath();
+        ctx.ellipse(cx, topY, waistW * 0.96, h * 0.012, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main silhouette path
+        ctx.save();
+        const bodyPath = new Path2D();
+        bodyPath.moveTo(cx - waistW, topY);
+        bodyPath.quadraticCurveTo(cx - hipW * 1.03, hipY, cx - legOuterW, botY);
+        bodyPath.lineTo(cx - gapHalf, botY);
+        bodyPath.lineTo(cx - gapHalf * 0.7, h * 0.415);
+        bodyPath.lineTo(cx + gapHalf * 0.7, h * 0.415);
+        bodyPath.lineTo(cx + gapHalf, botY);
+        bodyPath.lineTo(cx + legOuterW, botY);
+        bodyPath.quadraticCurveTo(cx + hipW * 1.03, hipY, cx + waistW, topY);
+        bodyPath.closePath();
+
+        const grad = ctx.createLinearGradient(cx - legOuterW, topY, cx + legOuterW, topY);
+        grad.addColorStop(0, '#1f2228');
+        grad.addColorStop(clamp(0.5 - sinT * 0.28, 0.15, 0.85), '#424752');
+        grad.addColorStop(clamp(0.62 - sinT * 0.22, 0.2, 0.9), '#31353e');
+        grad.addColorStop(1, '#1c1f25');
+        ctx.fillStyle = grad;
+        ctx.fill(bodyPath);
+
+        // Clip inside garment for twill texture, darts, and seams
+        ctx.clip(bodyPath);
+
+        // Subtle selvedge twill lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.032)';
+        ctx.lineWidth = 1.5;
+        for (let y = topY - w * 0.4; y < botY + w * 0.4; y += 14) {
+          ctx.beginPath();
+          ctx.moveTo(cx - legOuterW - 20, y);
+          ctx.lineTo(cx + legOuterW + 20, y + 180);
+          ctx.stroke();
+        }
+
+        // Center thigh shading fold
+        const foldGrad = ctx.createLinearGradient(cx - 28, topY, cx + 28, topY);
+        foldGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        foldGrad.addColorStop(0.5, 'rgba(0,0,0,0.38)');
+        foldGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = foldGrad;
+        ctx.fillRect(cx - 32, h * 0.36, 64, botY - h * 0.36);
+
+        // Waistband seam
+        ctx.strokeStyle = 'rgba(220,226,236,0.34)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - waistW - 10, topY + h * 0.034);
+        ctx.lineTo(cx + waistW + 10, topY + h * 0.034);
+        ctx.stroke();
+
+        // Anatomical knee darts
+        ctx.strokeStyle = 'rgba(205,212,224,0.28)';
+        ctx.lineWidth = 2.5;
+        const kneeY = h * 0.56;
+        ctx.beginPath();
+        ctx.moveTo(cx - legOuterW, kneeY - 34);
+        ctx.lineTo(cx - gapHalf - 16, kneeY + 18);
+        ctx.moveTo(cx - legOuterW, kneeY + 46);
+        ctx.lineTo(cx - gapHalf - 16, kneeY + 62);
+        ctx.moveTo(cx + legOuterW, kneeY - 34);
+        ctx.lineTo(cx + gapHalf + 16, kneeY + 18);
+        ctx.moveTo(cx + legOuterW, kneeY + 46);
+        ctx.lineTo(cx + gapHalf + 16, kneeY + 62);
+        ctx.stroke();
+
+        // Front details
+        if (!isBack) {
+          ctx.globalAlpha = clamp(faceFactor * 1.4, 0, 1);
+          const flyX = cx - shift * 0.4;
+          // Fly stitch
+          ctx.strokeStyle = 'rgba(225,230,240,0.4)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(flyX, topY + h * 0.034);
+          ctx.lineTo(flyX, h * 0.36);
+          ctx.quadraticCurveTo(flyX, h * 0.39, flyX + 24 * ws, h * 0.39);
+          ctx.stroke();
+
+          // Brushed steel bolt button
+          ctx.fillStyle = '#c8cdd6';
+          ctx.beginPath();
+          ctx.arc(flyX + 8 * ws, topY + h * 0.017, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#333842';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Curved front pockets
+          ctx.strokeStyle = 'rgba(225,230,240,0.34)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - waistW * 0.52, topY + h * 0.034);
+          ctx.quadraticCurveTo(cx - waistW * 0.65, topY + h * 0.11, cx - hipW * 0.96, topY + h * 0.12);
+          ctx.moveTo(cx + waistW * 0.52, topY + h * 0.034);
+          ctx.quadraticCurveTo(cx + waistW * 0.65, topY + h * 0.11, cx + hipW * 0.96, topY + h * 0.12);
+          ctx.stroke();
+        } else {
+          // Back details
+          ctx.globalAlpha = clamp(faceFactor * 1.4, 0, 1);
+          const midX = cx + shift * 0.4;
+          // Back yoke V-seam
+          ctx.strokeStyle = 'rgba(225,230,240,0.34)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - waistW, topY + h * 0.075);
+          ctx.lineTo(midX, topY + h * 0.105);
+          ctx.lineTo(cx + waistW, topY + h * 0.075);
+          ctx.stroke();
+
+          // Back patch pockets
+          const pw = waistW * 0.56;
+          const ph = h * 0.095;
+          const py = topY + h * 0.12;
+          ctx.fillStyle = 'rgba(20,22,26,0.26)';
+          ctx.strokeStyle = 'rgba(225,230,240,0.36)';
+          ctx.lineWidth = 2.2;
+          [midX - pw - 22 * ws, midX + 22 * ws].forEach((px) => {
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px + pw, py);
+            ctx.lineTo(px + pw - 8 * ws, py + ph * 0.8);
+            ctx.lineTo(px + pw * 0.5, py + ph);
+            ctx.lineTo(px + 8 * ws, py + ph * 0.8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          // Matte rubber KONTUR/04 patch
+          ctx.fillStyle = '#111';
+          ctx.fillRect(midX + waistW * 0.36, topY + 6, 62 * ws, 32);
+          ctx.fillStyle = 'rgba(255,255,255,0.72)';
+          ctx.font = '500 11px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('K04', midX + waistW * 0.36 + 31 * ws, topY + 26);
+        }
+
+        // Bottom hem double stitch
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(225,230,240,0.3)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - legOuterW, botY - 22);
+        ctx.lineTo(cx + legOuterW, botY - 22);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Crisp architectural outer rim highlight
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 2;
+        ctx.stroke(bodyPath);
+      }
+
+      function drawParka360(ctx, cx, w, h, ws, sinT, cosT, isBack, faceFactor, lightX) {
+        const hoodTop = h * 0.125;
+        const neckY = h * 0.215;
+        const shY = h * 0.245;
+        const modY = h * 0.59;
+        const botY = h * 0.785;
+
+        const shW = w * 0.26 * ws;
+        const bodyBotW = w * 0.275 * ws;
+        const sleeveOutW = w * 0.345 * ws;
+        const cuffY = h * 0.565;
+        const shift = sinT * w * 0.05;
+
+        // Sleeves behind/beside torso
+        const sleevePath = new Path2D();
+        sleevePath.moveTo(cx - shW * 0.92, shY);
+        sleevePath.quadraticCurveTo(cx - sleeveOutW * 1.05, h * 0.39, cx - sleeveOutW * 0.92, cuffY);
+        sleevePath.lineTo(cx - bodyBotW * 0.78, cuffY + 10);
+        sleevePath.lineTo(cx - bodyBotW * 0.72, h * 0.39);
+        sleevePath.closePath();
+
+        const sleeveR = new Path2D();
+        sleeveR.moveTo(cx + shW * 0.92, shY);
+        sleeveR.quadraticCurveTo(cx + sleeveOutW * 1.05, h * 0.39, cx + sleeveOutW * 0.92, cuffY);
+        sleeveR.lineTo(cx + bodyBotW * 0.78, cuffY + 10);
+        sleeveR.lineTo(cx + bodyBotW * 0.72, h * 0.39);
+        sleeveR.closePath();
+
+        ctx.fillStyle = '#1b1e23';
+        ctx.fill(sleevePath);
+        ctx.fill(sleeveR);
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 2;
+        ctx.stroke(sleevePath);
+        ctx.stroke(sleeveR);
+
+        // Storm Hood
+        const hoodPath = new Path2D();
+        hoodPath.moveTo(cx - w * 0.11 * ws, neckY + 12);
+        hoodPath.quadraticCurveTo(cx - w * 0.125 * ws, hoodTop, cx, hoodTop);
+        hoodPath.quadraticCurveTo(cx + w * 0.125 * ws, hoodTop, cx + w * 0.11 * ws, neckY + 12);
+        hoodPath.closePath();
+        const hoodGrad = ctx.createLinearGradient(cx - w * 0.13, hoodTop, cx + w * 0.13, neckY);
+        hoodGrad.addColorStop(0, '#14171c');
+        hoodGrad.addColorStop(0.5, '#2b3038');
+        hoodGrad.addColorStop(1, '#16191f');
+        ctx.fillStyle = hoodGrad;
+        ctx.fill(hoodPath);
+
+        if (!isBack) {
+          // Hood dark interior cavity
+          ctx.fillStyle = '#0d0f12';
+          ctx.beginPath();
+          ctx.ellipse(cx - shift * 0.25, neckY - h * 0.036, w * 0.068 * ws * faceFactor, h * 0.044, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Main Torso Shell
+        ctx.save();
+        const torso = new Path2D();
+        torso.moveTo(cx - w * 0.105 * ws, neckY);
+        torso.lineTo(cx - shW, shY);
+        torso.lineTo(cx - bodyBotW, botY);
+        torso.quadraticCurveTo(cx, botY + (isBack ? 28 : 8), cx + bodyBotW, botY);
+        torso.lineTo(cx + shW, shY);
+        torso.lineTo(cx + w * 0.105 * ws, neckY);
+        torso.closePath();
+
+        const shellGrad = ctx.createLinearGradient(cx - bodyBotW, shY, cx + bodyBotW, shY);
+        shellGrad.addColorStop(0, '#15181d');
+        shellGrad.addColorStop(clamp(0.42 - sinT * 0.28, 0.15, 0.82), '#333842');
+        shellGrad.addColorStop(clamp(0.56 - sinT * 0.24, 0.22, 0.88), '#23272f');
+        shellGrad.addColorStop(1, '#12151a');
+        ctx.fillStyle = shellGrad;
+        ctx.fill(torso);
+        ctx.clip(torso);
+
+        // Sealed 3L seam lines (matte reflective tape)
+        ctx.strokeStyle = 'rgba(215,222,235,0.22)';
+        ctx.lineWidth = 3;
+        // Horizontal modular detach zip seam
+        ctx.beginPath();
+        ctx.moveTo(cx - bodyBotW - 10, modY);
+        ctx.lineTo(cx + bodyBotW + 10, modY);
+        ctx.stroke();
+
+        // Dashed AquaGuard teeth along modular seam
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - bodyBotW, modY + 5);
+        ctx.lineTo(cx + bodyBotW, modY + 5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (!isBack) {
+          ctx.globalAlpha = clamp(faceFactor * 1.4, 0, 1);
+          const zipX = cx - shift * 0.35;
+          // Center storm placket + AquaGuard zip
+          ctx.fillStyle = 'rgba(10,12,15,0.55)';
+          ctx.fillRect(zipX - 10, neckY, 20, botY - neckY);
+          ctx.strokeStyle = 'rgba(230,236,245,0.48)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(zipX, neckY + 8);
+          ctx.lineTo(zipX, botY - 12);
+          ctx.stroke();
+
+          // Diagonal chest waterproof pocket zips
+          ctx.strokeStyle = 'rgba(220,228,240,0.42)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(zipX - shW * 0.62, h * 0.34);
+          ctx.lineTo(zipX - shW * 0.26, h * 0.38);
+          ctx.moveTo(zipX + shW * 0.62, h * 0.34);
+          ctx.lineTo(zipX + shW * 0.26, h * 0.38);
+          ctx.stroke();
+
+          // Lower architectural bellows pockets
+          const pkW = bodyBotW * 0.52;
+          const pkH = h * 0.10;
+          const pkY = h * 0.455;
+          ctx.fillStyle = 'rgba(15,17,21,0.35)';
+          ctx.strokeStyle = 'rgba(220,228,240,0.26)';
+          ctx.lineWidth = 2;
+          [zipX - pkW - 24 * ws, zipX + 24 * ws].forEach((px) => {
+            ctx.fillRect(px, pkY, pkW, pkH);
+            ctx.strokeRect(px, pkY, pkW, pkH);
+            // Pocket flap
+            ctx.fillStyle = 'rgba(55,61,72,0.5)';
+            ctx.fillRect(px, pkY, pkW, 20);
+            ctx.fillStyle = 'rgba(15,17,21,0.35)';
+          });
+        } else {
+          ctx.globalAlpha = clamp(faceFactor * 1.4, 0, 1);
+          const spineX = cx + shift * 0.35;
+          // Taped center spine seam
+          ctx.strokeStyle = 'rgba(225,232,244,0.34)';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(spineX, neckY);
+          ctx.lineTo(spineX, botY);
+          ctx.stroke();
+
+          // Back storm yoke vent
+          ctx.strokeStyle = 'rgba(225,232,244,0.3)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - shW, h * 0.36);
+          ctx.lineTo(spineX, h * 0.39);
+          ctx.lineTo(cx + shW, h * 0.36);
+          ctx.stroke();
+
+          // Minimal technical back graphic
+          ctx.fillStyle = 'rgba(235,240,248,0.55)';
+          ctx.font = '500 18px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('KONTUR/04', spineX, h * 0.45);
+          ctx.font = '400 12px "IBM Plex Mono", monospace';
+          ctx.fillStyle = 'rgba(210,218,230,0.42)';
+          ctx.fillText('3L-20K // МОНОЛИТ', spineX, h * 0.472);
+        }
+
+        ctx.restore();
+
+        // Outer silhouette rim
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke(torso);
+      }
+
+      function drawLongsleeve360(ctx, cx, w, h, ws, sinT, cosT, isBack, faceFactor, lightX) {
+        const neckY = h * 0.21;
+        const shY = h * 0.245;
+        const hemY = h * 0.675;
+        const cuffY = h * 0.61;
+
+        const shW = w * 0.235 * ws;
+        const hemW = w * 0.21 * ws;
+        const sleeveOut = w * 0.335 * ws;
+        const shift = sinT * w * 0.04;
+
+        // Sleeves
+        const slL = new Path2D();
+        slL.moveTo(cx - shW * 0.88, shY);
+        slL.quadraticCurveTo(cx - sleeveOut * 1.04, h * 0.41, cx - sleeveOut * 0.88, cuffY);
+        slL.lineTo(cx - hemW * 0.96, cuffY + 12);
+        slL.lineTo(cx - hemW * 0.92, h * 0.38);
+        slL.closePath();
+
+        const slR = new Path2D();
+        slR.moveTo(cx + shW * 0.88, shY);
+        slR.quadraticCurveTo(cx + sleeveOut * 1.04, h * 0.41, cx + sleeveOut * 0.88, cuffY);
+        slR.lineTo(cx + hemW * 0.96, cuffY + 12);
+        slR.lineTo(cx + hemW * 0.92, h * 0.38);
+        slR.closePath();
+
+        const slGrad = ctx.createLinearGradient(cx - sleeveOut, shY, cx + sleeveOut, cuffY);
+        slGrad.addColorStop(0, '#4f5560');
+        slGrad.addColorStop(0.5, '#767d89');
+        slGrad.addColorStop(1, '#4a4f5a');
+        ctx.fillStyle = slGrad;
+        ctx.fill(slL);
+        ctx.fill(slR);
+
+        // Main Torso
+        ctx.save();
+        const body = new Path2D();
+        body.moveTo(cx - w * 0.088 * ws, neckY);
+        body.quadraticCurveTo(cx, neckY + (isBack ? 14 : 36), cx + w * 0.088 * ws, neckY);
+        body.lineTo(cx + shW, shY);
+        body.quadraticCurveTo(cx + hemW * 1.06, h * 0.45, cx + hemW, hemY);
+        body.quadraticCurveTo(cx, hemY + 14, cx - hemW, hemY);
+        body.quadraticCurveTo(cx - hemW * 1.06, h * 0.45, cx - shW, shY);
+        body.closePath();
+
+        const bGrad = ctx.createLinearGradient(cx - shW, shY, cx + shW, shY);
+        bGrad.addColorStop(0, '#484d57');
+        bGrad.addColorStop(clamp(0.46 - sinT * 0.28, 0.15, 0.82), '#8d94a0');
+        bGrad.addColorStop(clamp(0.62 - sinT * 0.22, 0.22, 0.88), '#6b727e');
+        bGrad.addColorStop(1, '#424751');
+        ctx.fillStyle = bGrad;
+        ctx.fill(body);
+        ctx.clip(body);
+
+        // Bonded laser collar rim
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - w * 0.092 * ws, neckY + 4);
+        ctx.quadraticCurveTo(cx, neckY + (isBack ? 20 : 42), cx + w * 0.092 * ws, neckY + 4);
+        ctx.stroke();
+
+        // Topographic welded contour seams
+        ctx.strokeStyle = 'rgba(17,17,17,0.42)';
+        ctx.lineWidth = 3;
+        const off = isBack ? shift * 0.4 : -shift * 0.4;
+        for (let i = 0; i < 4; i++) {
+          const y0 = h * (0.28 + i * 0.085);
+          ctx.beginPath();
+          ctx.moveTo(cx - shW - 20, y0 + 26);
+          ctx.bezierCurveTo(
+            cx - shW * 0.4 + off, y0 - 24,
+            cx + shW * 0.4 + off, y0 + 38,
+            cx + shW + 20, y0 - 14
+          );
+          ctx.stroke();
+        }
+
+        // Raglan ergonomic seams
+        ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - w * 0.08 * ws, neckY + 10);
+        ctx.quadraticCurveTo(cx - shW * 0.62, h * 0.34, cx - hemW, h * 0.42);
+        ctx.moveTo(cx + w * 0.08 * ws, neckY + 10);
+        ctx.quadraticCurveTo(cx + shW * 0.62, h * 0.34, cx + hemW, h * 0.42);
+        ctx.stroke();
+
+        // Back micro-perforation panel
+        if (isBack) {
+          ctx.globalAlpha = clamp(faceFactor * 1.4, 0, 1);
+          ctx.fillStyle = 'rgba(17,17,17,0.28)';
+          for (let py = h * 0.29; py < h * 0.48; py += 14) {
+            for (let px = cx - shW * 0.42; px <= cx + shW * 0.42; px += 14) {
+              ctx.beginPath();
+              ctx.arc(px + off, py, 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          // Vertical spine weld
+          ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx + off, neckY + 18);
+          ctx.lineTo(cx + off, hemY);
+          ctx.stroke();
+        } else {
+          // Subtle front chest wordmark
+          ctx.globalAlpha = clamp(faceFactor * 1.4, 0, 1);
+          ctx.fillStyle = 'rgba(17,17,17,0.55)';
+          ctx.font = '500 13px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('K04 // ТЕРМОШОВ', cx + 22 * ws + off, h * 0.315);
+        }
+
+        ctx.restore();
+
+        // Crisp rim
+        ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+        ctx.lineWidth = 2;
+        ctx.stroke(body);
+      }
+
+      /* Render thumbnail/preview onto any canvas for any product */
+      function renderProductThumb(canvas, productId, angle = 0) {
+        const prod = getProduct(productId);
+        const ctx = canvas.getContext('2d');
+        if (prod.type === 'video') {
+          const src = angle >= 0.25 && angle <= 0.75 ? pufferThumbBack : pufferThumbFront;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+        } else {
+          drawCleanPhoto(canvas, UPLOADED_PHOTOS.jeans);
+        }
+      }
+
+      /* Photo loader & clean cropped studio renderer */
+      const PHOTO_CACHE = {};
+      function loadPhoto(url, cb) {
+        if (PHOTO_CACHE[url] && PHOTO_CACHE[url].complete && PHOTO_CACHE[url].naturalWidth) {
+          cb(PHOTO_CACHE[url]);
+          return;
+        }
+        if (!PHOTO_CACHE[url]) {
+          const im = new Image();
+          im.src = url;
+          PHOTO_CACHE[url] = im;
+        }
+        const im = PHOTO_CACHE[url];
+        im.addEventListener('load', () => cb(im), { once: true });
+      }
+
+      // Preload uploaded studio photos
+      loadPhoto(UPLOADED_PHOTOS.jacket.url, () => {});
+      loadPhoto(UPLOADED_PHOTOS.jeans.url, () => {});
+
+      function sampleImageBg(im) {
+        let bg = cachedBgColor;
+        try {
+          const tmp = document.createElement('canvas');
+          tmp.width = 4;
+          tmp.height = 4;
+          const tctx = tmp.getContext('2d');
+          tctx.drawImage(im, 6, 6, 4, 4, 0, 0, 4, 4);
+          const px = tctx.getImageData(1, 1, 1, 1).data;
+          if (px[3] > 0) bg = `rgb(${px[0]},${px[1]},${px[2]})`;
+        } catch (_) {}
+        return bg;
+      }
+
+      function drawCleanPhoto(canvas, photoCfg) {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = cachedBgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        loadPhoto(photoCfg.url, (im) => {
+          const cw = canvas.width;
+          const ch = canvas.height;
+          const sx = 0;
+          const sy = Math.round(im.naturalHeight * photoCfg.yStart);
+          const sw = im.naturalWidth;
+          const sh = Math.round(im.naturalHeight * (photoCfg.yEnd - photoCfg.yStart));
+
+          ctx.fillStyle = sampleImageBg(im);
+          ctx.fillRect(0, 0, cw, ch);
+
+          const pad = Math.round(ch * 0.04);
+          const scale = Math.min((cw - pad * 2) / sw, (ch - pad * 2) / sh);
+          const dw = sw * scale;
+          const dh = sh * scale;
+          ctx.drawImage(im, sx, sy, sw, sh, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        });
+      }
+
+      function drawStagePhoto(canvas, photoCfg) {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = cachedBgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        loadPhoto(photoCfg.url, (im) => {
+          if (getProduct(currentId).type !== 'photo') return;
+          const cw = canvas.width;
+          const ch = canvas.height;
+          // Exclude the bottom caption strip (y > 0.88) while keeping natural full-stage framing
+          const cropH = Math.round(im.naturalHeight * 0.88);
+          const bg = sampleImageBg(im);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, cw, ch);
+
+          const scale = cw / im.naturalWidth;
+          const dh = cropH * scale;
+          ctx.drawImage(im, 0, 0, im.naturalWidth, cropH, 0, 0, cw, dh);
+        });
+      }
+
+      function renderProductCardPreview(canvas, productId) {
+        const prod = getProduct(productId);
+        if (prod.id === 'denim') {
+          drawCleanPhoto(canvas, UPLOADED_PHOTOS.jeans);
+        } else {
+          // Always show standalone puffer jacket photo without the model in Catalog/Cart/Search/Saved
+          drawCleanPhoto(canvas, UPLOADED_PHOTOS.jacket);
+        }
+      }
+
+      /* ================= SHOW FRAME ================= */
+      function show() {
+        const prod = getProduct(currentId);
+        if (prod.type === 'photo') {
+          drawStagePhoto(cv, UPLOADED_PHOTOS.jeans);
+          return;
+        }
+        if (!videoReady || !NF) return;
+        const idx = ((Math.round(ang * NF) % NF) + NF) % NF;
+        want = idx;
+        if (idx === shown || decoding) return;
+        decoding = true;
+        const blob = frames[idx];
+        if (!blob) {
+          decoding = false;
+          return;
+        }
+        createImageBitmap(blob).then((bmp) => {
+          if (currentId === 'puffer') {
+            drawCover(cctx, bmp, cv.width, cv.height);
+            shown = idx;
+          }
+          bmp.close();
+          decoding = false;
+          if (currentId === 'puffer' && want !== shown) show();
+        }).catch(() => {
+          decoding = false;
+        });
+      }
+
+      function updateStageThumbnails() {
+        const prod = getProduct(currentId);
+        renderProductThumb(thumbFront, prod.id, 0);
+        renderProductThumb(thumbBack, prod.id, 0.5);
+      }
+
+      function refreshVideoThumbs() {
+        if (!frames.length) return;
+        const f0 = frames[0];
+        const fHalf = frames[Math.round(NF * 0.5) % NF];
+        if (f0) {
+          createImageBitmap(f0).then((bmp) => {
+            drawThumbCrop(pufferThumbFront, bmp);
+            pufferPreview.width = bmp.width;
+            pufferPreview.height = bmp.height;
+            pufferPreview.getContext('2d').drawImage(bmp, 0, 0);
+            bmp.close();
+            if (currentId === 'puffer') updateStageThumbnails();
+          }).catch(() => {});
+        }
+        if (fHalf) {
+          createImageBitmap(fHalf).then((bmp) => {
+            drawThumbCrop(pufferThumbBack, bmp);
+            bmp.close();
+            if (currentId === 'puffer') updateStageThumbnails();
+          }).catch(() => {});
+        }
+      }
+
+      function finishCache() {
+        if (cacheDone) return;
+        cacheDone = true;
+        setTimeout(() => {
+          let last = frames.find(Boolean);
+          if (!last) return;
+          for (let i = 0; i < NF; i++) {
+            if (frames[i]) last = frames[i];
+            else frames[i] = last;
+          }
+          if (frames.length > 1) {
+            frames.pop();
+            NF = frames.length;
+          }
+          vid.pause();
+          vid.style.display = 'none';
+          videoReady = true;
+          shown = -1;
+          refreshVideoThumbs();
+          if (currentId === 'puffer') {
+            if (pendingLookAng !== null) {
+              const target = pendingLookAng;
+              pendingLookAng = null;
+              spinTo(target);
+            } else if (!dragging && !tween) {
+              ang = 0;
+              vel = 0;
+              idle = 0;
+            }
+            show();
+          }
+        }, 150);
+      }
+
+      function runSeekCache(oc, octx) {
+        vid.pause();
+        vid.loop = false;
+        let i = 0;
+        function next() {
+          if (i >= NF) {
+            finishCache();
+            return;
+          }
+          const t = Math.min(Math.max(0, vid.duration - 0.001), i / 24);
+          const onSeeked = () => {
+            octx.drawImage(vid, 0, 0, oc.width, oc.height);
+            oc.toBlob((blob) => {
+              if (blob) frames[i] = blob;
+              i++;
+              next();
+            }, 'image/jpeg', 0.88);
+          };
+          vid.addEventListener('seeked', onSeeked, { once: true });
+          vid.currentTime = t;
+        }
+        next();
+      }
+
+      function startCache() {
+        if (cacheStarted || !vid.duration || !vid.videoWidth) return;
+        cacheStarted = true;
+
+        NF = Math.round(vid.duration * 24);
+        frames = new Array(NF);
+
+        const oc = document.createElement('canvas');
+        oc.width = Math.min(720, vid.videoWidth);
+        oc.height = Math.round(oc.width * (vid.videoHeight / vid.videoWidth));
+        const octx = oc.getContext('2d', { willReadFrequently: true });
+
+        // Sample pixel (6, 6) from first frame to sync --bg
+        octx.drawImage(vid, 0, 0, oc.width, oc.height);
+        try {
+          const px = octx.getImageData(6, 6, 1, 1).data;
+          if (px[3] > 0) {
+            cachedBgColor = `rgb(${px[0]},${px[1]},${px[2]})`;
+            document.documentElement.style.setProperty('--bg', cachedBgColor);
+          }
+        } catch (_) {}
+
+        drawCover(cctx, oc, cv.width, cv.height);
+        drawThumbCrop(pufferThumbFront, oc);
+        drawThumbCrop(pufferThumbBack, oc);
+        pufferPreview.width = oc.width;
+        pufferPreview.height = oc.height;
+        pufferPreview.getContext('2d').drawImage(oc, 0, 0);
+        if (currentId === 'puffer') updateStageThumbnails();
+
+        if ('requestVideoFrameCallback' in vid) {
+          vid.loop = false;
+          if (vid.currentTime > 0.05) vid.currentTime = 0;
+          const onFrame = (_now, meta) => {
+            const idx = clamp(Math.round(meta.mediaTime * 24), 0, NF - 1);
+            if (!frames[idx]) {
+              octx.drawImage(vid, 0, 0, oc.width, oc.height);
+              oc.toBlob((blob) => {
+                if (blob) frames[idx] = blob;
+              }, 'image/jpeg', 0.88);
+            }
+            if (!vid.ended && !cacheDone) {
+              vid.requestVideoFrameCallback(onFrame);
+            }
+          };
+          vid.addEventListener('ended', finishCache, { once: true });
+          vid.requestVideoFrameCallback(onFrame);
+          const p = vid.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => runSeekCache(oc, octx));
+          }
+        } else {
+          runSeekCache(oc, octx);
+        }
+      }
+
+      if (vid.readyState >= 2) startCache();
+      else vid.addEventListener('loadeddata', startCache, { once: true });
+
+      /* ================= PRODUCT LOADING ON STAGE ================= */
+      function renderHotspots(prod) {
+        hotspotsEl.innerHTML = prod.hotspots.map((h, i) => {
+          const side = h.x > 0.5 ? 'right' : 'left';
+          const delay = (i * 0.08).toFixed(2);
+          return `
+            <div class="hs" style="left:${h.x * 100}%;top:${h.y * 100}%;--d:${delay}s">
+              <button class="pin" type="button" aria-label="${h.title}">+</button>
+              <div class="tip ${side}">
+                <h4>${h.title}</h4>
+                <p>${h.text}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAccordion(prod) {
+        accEl.innerHTML = prod.accordion.map((row, idx) => `
+          <div class="acc-row${idx === 0 ? ' open' : ''}" data-row="${row.key}">
+            <button class="acc-head" type="button" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+              <span>${row.title}</span>
+              <span class="acc-sign">${idx === 0 ? '[−]' : '[+]'}</span>
+            </button>
+            <div class="acc-body">
+              <div class="acc-inner">
+                <p class="acc-text">${row.text}</p>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        const rows = Array.from(accEl.querySelectorAll('.acc-row'));
+        rows.forEach((row) => {
+          row.querySelector('.acc-head').addEventListener('click', () => {
+            const isOpen = row.classList.contains('open');
+            setAccordionOpen(isOpen ? null : row);
+          });
+        });
+      }
+
+      function setAccordionOpen(targetRow) {
+        const rows = Array.from(accEl.querySelectorAll('.acc-row'));
+        rows.forEach((row) => {
+          const isOpen = row === targetRow;
+          row.classList.toggle('open', isOpen);
+          row.querySelector('.acc-head').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          row.querySelector('.acc-sign').textContent = isOpen ? '[−]' : '[+]';
+        });
+      }
+
+      function updateSaveButtonUI() {
+        const saved = savedIds.has(currentId);
+        saveBtn.classList.toggle('saved', saved);
+        saveBtn.textContent = saved ? 'Сохранено' : 'Сохранить';
+      }
+
+      function loadProduct(id) {
+        const prod = getProduct(id);
+        currentId = prod.id;
+
+        crumb.textContent = `ГЛАВНАЯ > КАТАЛОГ > ${prod.category}`;
+        pnameEl.innerHTML = prod.nameHtml;
+        priceEl.textContent = fmtPrice(prod.price);
+        tagEl.textContent = prod.tag;
+        modelNoteEl.textContent = prod.modelNote;
+        ctaMainEl.textContent = prod.cta;
+
+        renderHotspots(prod);
+        renderAccordion(prod);
+        updateSaveButtonUI();
+
+        // Reset look active to Front
+        looks.forEach((b, idx) => b.classList.toggle('on', idx === 0));
+
+        // Toggle video visibility & static photo mode
+        const isStatic = prod.type === 'photo';
+        stage.classList.toggle('static', isStatic);
+        art.classList.toggle('static-mode', isStatic);
+
+        if (prod.type === 'video') {
+          vid.style.display = videoReady ? 'none' : 'block';
+          shown = -1;
+        } else {
+          vid.style.display = 'none';
+        }
+
+        // Reset turntable to front cleanly
+        tween = null;
+        vel = 0;
+        idle = 0;
+        ang = 0;
+        wasFront = false;
+        art.classList.remove('front');
+
+        updateStageThumbnails();
+        show();
+      }
+
+      /* ================= TURNTABLE PHYSICS & INTERACTION ================= */
+      function spinTo(a) {
+        if (getProduct(currentId).type !== 'video') return;
+        const cur = wrap(ang);
+        const target = wrap(a);
+        let delta = target - cur;
+        if (delta > 0.5) delta -= 1;
+        if (delta < -0.5) delta += 1;
+        const dur = 900 + Math.abs(delta) * 900;
+        vel = 0;
+        idle = 0;
+        tween = {
+          from: cur,
+          to: target,
+          delta,
+          t0: performance.now(),
+          dur
+        };
+      }
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (getProduct(currentId).type !== 'video') return;
+        if (e.target.closest('.hs')) return;
+        dragging = true;
+        tween = null;
+        vel = 0;
+        vEst = 0;
+        idle = 0;
+        lastX = e.clientX;
+        lastT = performance.now();
+        stage.classList.add('drag');
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const now = performance.now();
+        const dx = e.clientX - lastX;
+        const d = -dx / K / 900;
+        ang = wrap(ang + d);
+        const dtMs = Math.max(8, now - lastT);
+        vEst = (d / dtMs) * 1000 * 0.6 + vEst * 0.4;
+        lastX = e.clientX;
+        lastT = now;
+        idle = 0;
+        show();
+      });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('drag');
+        const sinceMove = performance.now() - lastT;
+        vel = sinceMove > 100 ? 0 : clamp(vEst, -2.5, 2.5);
+        idle = 0;
+      }
+
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      window.addEventListener('pointermove', () => { idle = 0; });
+      window.addEventListener('pointerdown', () => { idle = 0; });
+
+      let prevTime = performance.now();
+      let wasFront = false;
+
+      function tick(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - prevTime) / 1000));
+        prevTime = now;
+
+        const prod = getProduct(currentId);
+        if (prod.type === 'photo') {
+          const isFront = !activeModal;
+          if (isFront !== wasFront) {
+            wasFront = isFront;
+            art.classList.toggle('front', isFront);
+          }
+          requestAnimationFrame(tick);
+          return;
+        }
+
+        const isStageReady = videoReady;
+
+        if (tween) {
+          const t = Math.min(1, (now - tween.t0) / tween.dur);
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          ang = wrap(tween.from + tween.delta * ease);
+          if (t >= 1) {
+            ang = tween.to;
+            tween = null;
+            vel = 0;
+            idle = 0;
+          }
+          show();
+        } else if (!dragging && !activeModal) {
+          if (!isStageReady) {
+            if (vid.duration && !vid.paused) {
+              ang = wrap(vid.currentTime / vid.duration);
+            }
+            vel = 0;
+            idle = 0;
+          } else {
+            idle += dt;
+            const auto = idle > 3;
+            const target = auto ? 0.045 : 0;
+            const rate = auto ? dt * 0.8 : dt * 2.2;
+            vel += (target - vel) * Math.min(1, rate);
+            if (!auto && Math.abs(vel) < 0.00015) vel = 0;
+            if (vel !== 0) {
+              ang = wrap(ang + vel * dt);
+              show();
+            }
+          }
+        }
+
+        const norm = wrap(ang);
+        degDot.style.left = (norm * 100) + '%';
+        const deg = Math.round(norm * 360) % 360;
+        degNum.textContent = String(deg).padStart(3, '0') + '°';
+
+        const distFront = Math.min(norm, 1 - norm);
+        const isFront = isStageReady && !activeModal && distFront <= 0.035 && !dragging && !tween && Math.abs(vel) < 0.02;
+        if (isFront !== wasFront) {
+          wasFront = isFront;
+          art.classList.toggle('front', isFront);
+        }
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      /* ================= LOOKS THUMBNAILS ================= */
+      looks.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          looks.forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          const target = parseFloat(btn.dataset.ang);
+          const prod = getProduct(currentId);
+          if (prod.type === 'video' && !videoReady) {
+            pendingLookAng = target;
+          } else {
+            spinTo(target);
+          }
+        });
+      });
+
+      /* ================= SIZE SELECTOR ================= */
+      function moveHighlight(btn, instant) {
+        if (instant) hl.style.transition = 'none';
+        hl.style.left = btn.offsetLeft + 'px';
+        hl.style.width = btn.offsetWidth + 'px';
+        if (instant) {
+          void hl.offsetWidth;
+          hl.style.transition = '';
+        }
+      }
+
+      const initialSizeBtn = document.querySelector('#sizes .sz.on') || sizeBtns[1];
+      moveHighlight(initialSizeBtn, true);
+
+      sizeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sizeBtns.forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          selectedSize = btn.dataset.size;
+          moveHighlight(btn, false);
+        });
+      });
+
+      /* ================= SAVE & ADD TO BAG ================= */
+      saveBtn.addEventListener('click', () => {
+        if (savedIds.has(currentId)) savedIds.delete(currentId);
+        else savedIds.add(currentId);
+        updateSaveButtonUI();
+      });
+
+      function addItemToCartState(productId, size) {
+        const existing = cart.find((c) => c.productId === productId && c.size === size);
+        if (existing) existing.qty += 1;
+        else cart.push({ productId, size, qty: 1 });
+      }
+
+      function totalCartQty() {
+        return cart.reduce((s, item) => s + item.qty, 0);
+      }
+
+      function totalCartPrice() {
+        return cart.reduce((s, item) => s + getProduct(item.productId).price * item.qty, 0);
+      }
+
+      function syncBagCount(withBump) {
+        countEl.textContent = String(totalCartQty());
+        if (withBump) {
+          bagBtn.classList.remove('bump');
+          void bagBtn.offsetWidth;
+          bagBtn.classList.add('bump');
+        }
+      }
+
+      let preorderTimer = null;
+      preorderBtn.addEventListener('click', () => {
+        preorderBtn.classList.add('added');
+        clearTimeout(preorderTimer);
+        preorderTimer = setTimeout(() => {
+          preorderBtn.classList.remove('added');
+        }, 1800);
+
+        const addingId = currentId;
+        const addingSize = selectedSize;
+
+        const ar = art.getBoundingClientRect();
+        const pr = preorderBtn.getBoundingClientRect();
+        const br = bagBtn.getBoundingClientRect();
+
+        const x0 = (pr.left + pr.width / 2 - ar.left) / K;
+        const y0 = (pr.top + pr.height / 2 - ar.top) / K;
+        const x1 = (br.left + br.width / 2 - ar.left) / K;
+        const y1 = (br.top + br.height / 2 - ar.top) / K;
+
+        const fly = document.createElement('div');
+        fly.className = 'fly';
+        const fc = document.createElement('canvas');
+        fc.width = 96;
+        fc.height = 96;
+        fc.getContext('2d').drawImage(thumbFront, 0, 0);
+        fly.appendChild(fc);
+        fly.style.left = (x0 - 30) + 'px';
+        fly.style.top = (y0 - 40) + 'px';
+        art.appendChild(fly);
+
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+
+        fly.animate([
+          { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx * 0.5 - 90}px, ${dy * 0.55}px) scale(0.8) rotate(-8deg)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.18) rotate(-14deg)`, opacity: 0.9 }
+        ], {
+          duration: 900,
+          easing: 'cubic-bezier(.5, 0, .3, 1)',
+          fill: 'forwards'
+        });
+
+        setTimeout(() => {
+          fly.remove();
+          addItemToCartState(addingId, addingSize);
+          syncBagCount(true);
+        }, 900);
+      });
+
+      /* Quick 1-click order */
+      quickOrderBtn.addEventListener('click', () => {
+        if (!cart.some((c) => c.productId === currentId && c.size === selectedSize)) {
+          addItemToCartState(currentId, selectedSize);
+          syncBagCount(true);
+        }
+        openModal('checkout');
+      });
+
+      /* ================= MODAL SYSTEM ================= */
+      const navBtns = Array.from(document.querySelectorAll('#nav .pill'));
+
+      function openModal(name) {
+        closeAllModals(false);
+        const el = document.getElementById('modal-' + name);
+        if (!el) return;
+        activeModal = name;
+        backdrop.classList.add('open');
+        el.classList.add('open');
+
+        navBtns.forEach((b) => b.classList.toggle('active', b.dataset.open === name));
+
+        if (name === 'catalog') renderCatalogModal();
+        if (name === 'collections') renderCollectionsModal();
+        if (name === 'explore') renderExploreModal();
+        if (name === 'cart') renderCartDrawer();
+        if (name === 'checkout') renderCheckoutModal();
+        if (name === 'search') {
+          const inp = document.getElementById('searchInput');
+          inp.value = '';
+          renderSearchResults('');
+          setTimeout(() => inp.focus(), 60);
+        }
+        if (name === 'account') renderAccountModal();
+        if (name === 'sizes') {
+          const prod = getProduct(currentId);
+          document.getElementById('sizeModalIntro').textContent =
+            `${prod.name} — ${prod.accordion.find((r) => r.key === 'size-guide').text}`;
+        }
+        if (name === 'instalment') renderInstalmentModal();
+      }
+
+      function closeAllModals(clearActive = true) {
+        document.querySelectorAll('.panel.open').forEach((p) => p.classList.remove('open'));
+        if (clearActive) {
+          activeModal = null;
+          backdrop.classList.remove('open');
+          navBtns.forEach((b) => b.classList.remove('active'));
+        }
+      }
+
+      document.querySelectorAll('[data-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.open;
+          if (activeModal === target) closeAllModals();
+          else openModal(target);
+        });
+      });
+
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeAllModals());
+      });
+
+      backdrop.addEventListener('click', () => closeAllModals());
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeModal) closeAllModals();
+      });
+
+      logo.addEventListener('click', () => {
+        closeAllModals();
+        loadProduct('puffer');
+      });
+
+      sgLink.addEventListener('click', () => openModal('sizes'));
+      instLink.addEventListener('click', () => openModal('instalment'));
+
+      /* ================= 1. КАТАЛОГ MODAL ================= */
+      function renderCatalogModal() {
+        const categories = ['ВСЕ', 'КУРТКИ И ПУХОВИКИ', 'БРЮКИ И ДЕНИМ'];
+        if (!categories.includes(catalogFilter)) catalogFilter = 'ВСЕ';
+        const filtersEl = document.getElementById('catFilters');
+        filtersEl.innerHTML = categories.map((c) => `
+          <button class="filter-tab${catalogFilter === c ? ' on' : ''}" type="button" data-cat="${c}">${c}</button>
+        `).join('');
+        filtersEl.querySelectorAll('.filter-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            catalogFilter = btn.dataset.cat;
+            renderCatalogModal();
+          });
+        });
+
+        const list = catalogFilter === 'ВСЕ' ? PRODUCTS : PRODUCTS.filter((p) => p.category === catalogFilter);
+        const gridEl = document.getElementById('catGrid');
+        gridEl.innerHTML = list.map((p) => `
+          <div class="cat-card${p.id === currentId ? ' current' : ''}">
+            <div class="cat-thumb">
+              <canvas width="224" height="296" data-preview="${p.id}"></canvas>
+            </div>
+            <div class="cat-info">
+              <div>
+                <div class="cat-code">${p.num} · ${p.code} · ${p.capsule}</div>
+                <div class="cat-name">${p.name}</div>
+                <div class="cat-price-row">
+                  <span style="font-size:13px;font-weight:500;">${fmtPrice(p.price)}</span>
+                  <span class="chip-tag">${p.tag}</span>
+                </div>
+              </div>
+              <div class="cat-actions">
+                <button class="btn-primary" type="button" data-view="${p.id}">${p.type === 'video' ? 'Смотреть 360°' : 'Смотреть товар'}</button>
+                <button class="btn-sec" type="button" data-add="${p.id}">В корзину</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        gridEl.querySelectorAll('canvas[data-preview]').forEach((c) => {
+          renderProductCardPreview(c, c.dataset.preview);
+        });
+
+        gridEl.querySelectorAll('[data-view]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            loadProduct(btn.dataset.view);
+            closeAllModals();
+          });
+        });
+
+        gridEl.querySelectorAll('[data-add]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            addItemToCartState(btn.dataset.add, selectedSize);
+            syncBagCount(true);
+            btn.textContent = 'Добавлено ✓';
+            setTimeout(() => { btn.textContent = 'В корзину'; }, 1200);
+          });
+        });
+      }
+
+      /* ================= 2. КОЛЛЕКЦИИ MODAL ================= */
+      function renderCollectionsModal() {
+        const grid = document.getElementById('capsGrid');
+        grid.innerHTML = CAPSULES.map((cap, capIdx) => {
+          const featuredProd = getProduct(cap.featured);
+          const links = cap.items.map((pid) => {
+            const p = getProduct(pid);
+            return `
+              <button class="cap-item-link" type="button" data-load="${p.id}">
+                <span>${p.num} · ${p.name}</span>
+                <span>${fmtPrice(p.price)}</span>
+              </button>
+            `;
+          }).join('');
+          return `
+            <div class="cap-card">
+              <div>
+                <div class="cap-visual">
+                  <canvas width="480" height="360" data-cap-idx="${capIdx}"></canvas>
+                </div>
+                <div class="cap-title">${cap.title}</div>
+                <p class="serif" style="font-size:14.5px;color:#3a3d44;">${cap.desc}</p>
+                <div class="cap-items">${links}</div>
+              </div>
+              <button class="btn-primary full" type="button" data-load="${cap.featured}">${featuredProd.type === 'video' ? 'Открыть капсулу в 360°' : 'Открыть капсулу'}</button>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('canvas[data-cap-idx]').forEach((c) => {
+          const cap = CAPSULES[parseInt(c.dataset.capIdx, 10)];
+          if (cap && cap.photo) {
+            drawCleanPhoto(c, cap.photo);
+          } else if (cap && cap.useModelPreview && cacheStarted) {
+            const ctx = c.getContext('2d');
+            const cw = c.width;
+            const ch = c.height;
+            ctx.fillStyle = cachedBgColor;
+            ctx.fillRect(0, 0, cw, ch);
+            const pad = Math.round(ch * 0.03);
+            const scale = Math.min((cw - pad * 2) / pufferPreview.width, (ch - pad * 2) / pufferPreview.height);
+            const dw = pufferPreview.width * scale;
+            const dh = pufferPreview.height * scale;
+            ctx.drawImage(pufferPreview, 0, 0, pufferPreview.width, pufferPreview.height, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+          } else {
+            drawCleanPhoto(c, UPLOADED_PHOTOS.jacket);
+          }
+        });
+
+        grid.querySelectorAll('[data-load]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            loadProduct(btn.dataset.load);
+            closeAllModals();
+          });
+        });
+      }
+
+      /* ================= 3. ИССЛЕДОВАТЬ (FABRIC LAB) ================= */
+      function drawFabricMacro(canvas, matId, zoom) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const step = 10 * zoom;
+        if (matId === 'ripstop') {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, '#c8cdd6');
+          g.addColorStop(0.45, '#eceff4');
+          g.addColorStop(0.75, '#aeb4be');
+          g.addColorStop(1, '#d6dbe2');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          // Micro ripstop grid
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = Math.max(1, zoom * 0.6);
+          for (let x = 0; x < w; x += step) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (let y = 0; y < h; y += step) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+
+          // Topographic contour lines
+          ctx.strokeStyle = 'rgba(30,34,42,0.42)';
+          ctx.lineWidth = 1.6 * Math.sqrt(zoom);
+          for (let k = -2; k < 10; k++) {
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 12) {
+              const y = h * 0.12 + k * 24 * zoom + Math.sin(x / (46 * zoom) + k * 0.7) * 18 * zoom + Math.cos(x / (24 * zoom) - k) * 7 * zoom;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        } else if (matId === 'membrane') {
+          ctx.fillStyle = '#1f2329';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += step) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (let y = 0; y < h; y += step) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+          // Heat-welded 14mm tape strip
+          const tw = 26 * Math.sqrt(zoom);
+          const tg = ctx.createLinearGradient(0, h / 2 - tw, 0, h / 2 + tw);
+          tg.addColorStop(0, '#2c313a');
+          tg.addColorStop(0.5, '#3b414d');
+          tg.addColorStop(1, '#22262e');
+          ctx.fillStyle = tg;
+          ctx.fillRect(0, h / 2 - tw / 2, w, tw);
+          ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, h / 2 - tw / 2); ctx.lineTo(w, h / 2 - tw / 2);
+          ctx.moveTo(0, h / 2 + tw / 2); ctx.lineTo(w, h / 2 + tw / 2);
+          ctx.stroke();
+        } else if (matId === 'selvedge') {
+          ctx.fillStyle = '#2a2d34';
+          ctx.fillRect(0, 0, w, h);
+          const sp = 5 * zoom;
+          ctx.strokeStyle = 'rgba(220,226,238,0.13)';
+          ctx.lineWidth = Math.max(1.2, zoom * 0.9);
+          for (let i = -h; i < w + h; i += sp) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i - h, h); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(15,17,22,0.35)';
+          for (let y = 0; y < h; y += sp * 1.6) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+          // Selvedge ID edge
+          const edgeW = 14 * Math.sqrt(zoom);
+          ctx.fillStyle = '#e6e8ec';
+          ctx.fillRect(w - edgeW * 2.2, 0, edgeW, h);
+          ctx.fillStyle = '#111';
+          ctx.fillRect(w - edgeW * 1.75, 0, Math.max(2, edgeW * 0.18), h);
+        } else {
+          ctx.fillStyle = '#6d7480';
+          ctx.fillRect(0, 0, w, h);
+          const ds = 11 * zoom;
+          ctx.fillStyle = 'rgba(17,17,17,0.34)';
+          for (let y = ds / 2; y < h; y += ds) {
+            for (let x = ds / 2; x < w; x += ds) {
+              ctx.beginPath();
+              ctx.arc(x + ((Math.floor(y / ds) % 2) * ds * 0.5), y, Math.max(1.3, 1.5 * Math.sqrt(zoom)), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.strokeStyle = 'rgba(255,255,255,0.52)';
+          ctx.lineWidth = 3 * Math.sqrt(zoom);
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.62);
+          ctx.bezierCurveTo(w * 0.3, h * 0.36, w * 0.68, h * 0.78, w, h * 0.44);
+          ctx.stroke();
+        }
+      }
+
+      function renderExploreModal() {
+        const listEl = document.getElementById('swatchList');
+        listEl.innerHTML = MATERIALS_LAB.map((m, i) => `
+          <button class="swatch-btn${i === labIndex ? ' on' : ''}" type="button" data-lab="${i}">
+            <div>
+              <div style="font-size:12px;font-weight:500;letter-spacing:0.04em;">${m.name}</div>
+              <div style="font-size:10px;color:var(--mute);margin-top:3px;">${m.tag}</div>
+            </div>
+            <span style="font-size:11px;">0${i + 1}</span>
+          </button>
+        `).join('');
+
+        listEl.querySelectorAll('.swatch-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            labIndex = parseInt(b.dataset.lab, 10);
+            renderExploreModal();
+          });
+        });
+
+        const cur = MATERIALS_LAB[labIndex];
+        document.getElementById('labTitle').textContent = cur.name;
+        document.getElementById('labDesc').textContent = cur.desc;
+        document.getElementById('labSpecs').innerHTML = cur.specs.map((s) => `
+          <div class="spec-cell">
+            <div class="spec-k">${s.k}</div>
+            <div class="spec-v">${s.v}</div>
+          </div>
+        `).join('');
+
+        const zBtns = Array.from(document.querySelectorAll('#zoomBar .zoom-btn'));
+        zBtns.forEach((zb) => {
+          zb.classList.toggle('on', parseInt(zb.dataset.zoom, 10) === labZoom);
+          zb.onclick = () => {
+            labZoom = parseInt(zb.dataset.zoom, 10);
+            renderExploreModal();
+          };
+        });
+
+        drawFabricMacro(document.getElementById('swatchCanvas'), cur.id, labZoom);
+
+        const openBtn = document.getElementById('labOpenItem');
+        const labProd = getProduct(cur.productId);
+        openBtn.textContent = labProd.type === 'video' ? 'Открыть изделие в 360°' : 'Открыть изделие';
+        openBtn.onclick = () => {
+          loadProduct(cur.productId);
+          closeAllModals();
+        };
+      }
+
+      /* ================= 4. КОРЗИНА DRAWER ================= */
+      function renderCartDrawer() {
+        const qty = totalCartQty();
+        document.getElementById('cartHeadCount').textContent =
+          `${qty} ${qty === 1 ? 'ПОЗИЦИЯ' : qty >= 2 && qty <= 4 ? 'ПОЗИЦИИ' : 'ПОЗИЦИЙ'}`;
+
+        const body = document.getElementById('cartBody');
+        const foot = document.getElementById('cartFoot');
+
+        if (!cart.length) {
+          body.innerHTML = `
+            <div class="cart-empty">
+              <div style="font-size:12px;letter-spacing:0.05em;text-transform:uppercase;">Корзина пока пуста</div>
+              <p class="serif" style="font-size:15px;color:var(--mute);">Добавьте изделия KONTUR/04 со сцены 360° или из каталога.</p>
+              <button class="btn-primary" type="button" id="emptyCatBtn">Открыть каталог</button>
+            </div>
+          `;
+          foot.innerHTML = '';
+          document.getElementById('emptyCatBtn').addEventListener('click', () => openModal('catalog'));
+          return;
+        }
+
+        body.innerHTML = `<div class="cart-list">${cart.map((item, idx) => {
+          const p = getProduct(item.productId);
+          return `
+            <div class="cart-item">
+              <div class="cart-thumb">
+                <canvas width="144" height="184" data-cart-img="${p.id}"></canvas>
+              </div>
+              <div class="cart-meta">
+                <div>
+                  <div class="cart-title">${p.name}</div>
+                  <div class="cart-sub">Размер: ${item.size} · ${p.tag}</div>
+                </div>
+                <div style="font-size:12.5px;font-weight:500;">${fmtPrice(p.price * item.qty)}</div>
+                <div class="cart-controls">
+                  <div class="qty-box">
+                    <button class="qty-btn" type="button" data-dec="${idx}" aria-label="Уменьшить количество">−</button>
+                    <span class="qty-val">${item.qty}</span>
+                    <button class="qty-btn" type="button" data-inc="${idx}" aria-label="Увеличить количество">+</button>
+                  </div>
+                  <button class="del-btn" type="button" data-del="${idx}">Удалить</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}</div>`;
+
+        body.querySelectorAll('canvas[data-cart-img]').forEach((c) => {
+          renderProductCardPreview(c, c.dataset.cartImg);
+        });
+
+        body.querySelectorAll('[data-dec]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.dataset.dec, 10);
+            if (cart[idx].qty > 1) cart[idx].qty -= 1;
+            else cart.splice(idx, 1);
+            syncBagCount(false);
+            renderCartDrawer();
+          });
+        });
+
+        body.querySelectorAll('[data-inc]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.dataset.inc, 10);
+            cart[idx].qty += 1;
+            syncBagCount(false);
+            renderCartDrawer();
+          });
+        });
+
+        body.querySelectorAll('[data-del]').forEach((b) => {
+          b.addEventListener('click', () => {
+            cart.splice(parseInt(b.dataset.del, 10), 1);
+            syncBagCount(false);
+            renderCartDrawer();
+          });
+        });
+
+        const sub = totalCartPrice();
+        const deliv = sub >= 50000 ? 0 : 900;
+        const tot = sub + deliv;
+
+        foot.innerHTML = `
+          <div class="sum-row"><span>Подытог</span><span>${fmtPrice(sub)}</span></div>
+          <div class="sum-row mute"><span>Доставка</span><span>${deliv === 0 ? 'Бесплатно' : fmtPrice(deliv)}</span></div>
+          <div class="sum-row total"><span>Итого</span><span>${fmtPrice(tot)}</span></div>
+          <button id="goCheckout" class="btn-primary full" type="button">Перейти к оформлению</button>
+        `;
+
+        document.getElementById('goCheckout').addEventListener('click', () => openModal('checkout'));
+      }
+
+      /* ================= 5. ОФОРМЛЕНИЕ ЗАКАЗА ================= */
+      const DELIVERY_OPTS = [
+        { id: 'courier', title: 'Курьер по Москве и СПб', desc: 'Бесплатно · 1–2 дня', cost: () => 0 },
+        { id: 'cdek', title: 'СДЭК по России', desc: '900 ₽ (от 50 000 ₽ — 0 ₽)', cost: (sub) => (sub >= 50000 ? 0 : 900) },
+        { id: 'pickup', title: 'Самовывоз из шоурума', desc: 'Столешников пер., 11', cost: () => 0 }
+      ];
+
+      const PAYMENT_OPTS = [
+        { id: 'card', title: 'Картой онлайн', desc: 'МИР / Visa / Mastercard' },
+        { id: 'dolyame', title: 'Долями', desc: '4 платежа · 0% переплат' },
+        { id: 'cash', title: 'При получении', desc: 'Картой или наличными' }
+      ];
+
+      function renderCheckoutModal() {
+        const body = document.getElementById('checkoutBody');
+        if (!cart.length) {
+          body.innerHTML = `
+            <div class="cart-empty">
+              <div style="font-size:12px;text-transform:uppercase;">Нет товаров для оформления</div>
+              <button class="btn-primary" type="button" id="chkToCat">Перейти в каталог</button>
+            </div>
+          `;
+          document.getElementById('chkToCat').addEventListener('click', () => openModal('catalog'));
+          return;
+        }
+
+        const sub = totalCartPrice();
+        const delObj = DELIVERY_OPTS.find((d) => d.id === checkoutDelivery) || DELIVERY_OPTS[0];
+        const delCost = delObj.cost(sub);
+        const total = sub + delCost;
+
+        body.innerHTML = `
+          <form id="chkForm" class="chk-grid" novalidate>
+            <div>
+              <div class="field-group">
+                <label class="field-lbl" for="fName">Имя и фамилия</label>
+                <input id="fName" class="field-inp" type="text" placeholder="Алексей Волков" value="${user ? user.name : ''}" required />
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-lbl" for="fPhone">Телефон</label>
+                  <input id="fPhone" class="field-inp" type="tel" placeholder="+7 (999) 123-45-67" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-lbl" for="fEmail">Email</label>
+                  <input id="fEmail" class="field-inp" type="email" placeholder="client@kontur04.ru" value="${user ? user.email : ''}" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-lbl" for="fAddr">Город и адрес доставки</label>
+                <input id="fAddr" class="field-inp" type="text" placeholder="Москва, Столешников пер., д. 11, кв. 4" required />
+              </div>
+
+              <div class="field-lbl">Способ доставки</div>
+              <div class="opt-grid" id="delOpts">
+                ${DELIVERY_OPTS.map((d) => `
+                  <button class="opt-card${d.id === checkoutDelivery ? ' on' : ''}" type="button" data-delopt="${d.id}">
+                    <div class="opt-title">${d.title}</div>
+                    <div class="opt-desc">${d.desc}</div>
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="field-lbl">Способ оплаты</div>
+              <div class="opt-grid" id="payOpts">
+                ${PAYMENT_OPTS.map((p) => `
+                  <button class="opt-card${p.id === checkoutPayment ? ' on' : ''}" type="button" data-payopt="${p.id}">
+                    <div class="opt-title">${p.title}</div>
+                    <div class="opt-desc">${p.desc}</div>
+                  </button>
+                `).join('')}
+              </div>
+
+              <div id="chkErr" class="field-err">Пожалуйста, заполните имя, телефон или email и адрес доставки.</div>
+            </div>
+
+            <div class="chk-summary">
+              <div>
+                <div style="font-size:11px;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:14px;color:var(--mute);">ВАШ ЗАКАЗ (${totalCartQty()})</div>
+                <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;">
+                  ${cart.map((item) => {
+                    const p = getProduct(item.productId);
+                    return `
+                      <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;border-bottom:1px solid #e4e6ea;padding-bottom:8px;">
+                        <div>
+                          <div style="text-transform:uppercase;">${p.name}</div>
+                          <div style="color:var(--mute);font-size:10.5px;margin-top:2px;">Размер ${item.size} × ${item.qty}</div>
+                        </div>
+                        <div style="white-space:nowrap;font-weight:500;">${fmtPrice(p.price * item.qty)}</div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div class="sum-row"><span>Товары</span><span>${fmtPrice(sub)}</span></div>
+                <div class="sum-row mute"><span>Доставка</span><span id="chkDelVal">${delCost === 0 ? 'Бесплатно' : fmtPrice(delCost)}</span></div>
+                <div class="sum-row total"><span>К оплате</span><span id="chkTotVal">${fmtPrice(total)}</span></div>
+                <button class="btn-primary full" type="submit">Подтвердить заказ</button>
+                <div style="font-size:10px;color:var(--mute);margin-top:10px;line-height:1.4;text-transform:uppercase;">
+                  Нажимая кнопку, вы соглашаетесь с условиями предзаказа и доставки KONTUR/04.
+                </div>
+              </div>
+            </div>
+          </form>
+        `;
+
+        const delBtns = Array.from(body.querySelectorAll('[data-delopt]'));
+        delBtns.forEach((b) => {
+          b.addEventListener('click', () => {
+            checkoutDelivery = b.dataset.delopt;
+            delBtns.forEach((x) => x.classList.toggle('on', x === b));
+            const dObj = DELIVERY_OPTS.find((d) => d.id === checkoutDelivery);
+            const dc = dObj.cost(sub);
+            document.getElementById('chkDelVal').textContent = dc === 0 ? 'Бесплатно' : fmtPrice(dc);
+            document.getElementById('chkTotVal').textContent = fmtPrice(sub + dc);
+          });
+        });
+
+        const payBtns = Array.from(body.querySelectorAll('[data-payopt]'));
+        payBtns.forEach((b) => {
+          b.addEventListener('click', () => {
+            checkoutPayment = b.dataset.payopt;
+            payBtns.forEach((x) => x.classList.toggle('on', x === b));
+          });
+        });
+
+        document.getElementById('chkForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('fName').value.trim();
+          const phone = document.getElementById('fPhone').value.trim();
+          const email = document.getElementById('fEmail').value.trim();
+          const addr = document.getElementById('fAddr').value.trim();
+          const errEl = document.getElementById('chkErr');
+
+          if (!name || (!phone && !email) || (checkoutDelivery !== 'pickup' && !addr)) {
+            errEl.classList.add('show');
+            return;
+          }
+          errEl.classList.remove('show');
+
+          const orderNum = 'K04-' + Math.floor(1000 + Math.random() * 9000);
+          const dObj = DELIVERY_OPTS.find((d) => d.id === checkoutDelivery);
+          const pObj = PAYMENT_OPTS.find((p) => p.id === checkoutPayment);
+          const finalTotal = sub + dObj.cost(sub);
+
+          const orderRecord = {
+            number: orderNum,
+            name,
+            contact: phone || email,
+            address: checkoutDelivery === 'pickup' ? 'Шоурум KONTUR/04 (Москва, Столешников пер., 11)' : addr,
+            delivery: dObj.title,
+            payment: pObj.title,
+            total: finalTotal,
+            items: cart.map((c) => ({ ...c, title: getProduct(c.productId).name }))
+          };
+          orders.unshift(orderRecord);
+          cart = [];
+          syncBagCount(false);
+
+          body.innerHTML = `
+            <div class="chk-confirm">
+              <div class="order-badge">ЗАКАЗ #${orderRecord.number}</div>
+              <h2 style="font-size:15px;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">
+                Благодарим за заказ, ${orderRecord.name}
+              </h2>
+              <p class="serif" style="color:#444;">
+                Подтверждение отправлено на контактные данные (${orderRecord.contact}). Менеджер ателье KONTUR/04 свяжется с вами для уточнения деталей отправки.
+              </p>
+              <div class="confirm-box">
+                <div><strong>ДОСТАВКА:</strong> ${orderRecord.delivery}</div>
+                <div><strong>АДРЕС:</strong> ${orderRecord.address}</div>
+                <div><strong>ОПЛАТА:</strong> ${orderRecord.payment}</div>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e4e8;">
+                  <strong>СОСТАВ:</strong> ${orderRecord.items.map((it) => `${it.title} (${it.size} × ${it.qty})`).join(', ')}
+                </div>
+                <div style="margin-top:6px;"><strong>ИТОГО:</strong> ${fmtPrice(orderRecord.total)}</div>
+              </div>
+              <button class="btn-primary" type="button" id="finishOrderBtn">Вернуться к витрине 360°</button>
+            </div>
+          `;
+
+          document.getElementById('finishOrderBtn').addEventListener('click', () => closeAllModals());
+        });
+      }
+
+      /* ================= 6. ПОИСК ================= */
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
+
+      function renderSearchResults(q) {
+        const query = q.trim().toLowerCase();
+        const matches = !query ? PRODUCTS : PRODUCTS.filter((p) => {
+          const hay = [
+            p.name, p.code, p.category, p.capsule, p.tag,
+            ...p.accordion.map((a) => a.text)
+          ].join(' ').toLowerCase();
+          return hay.includes(query);
+        });
+
+        const resEl = document.getElementById('searchRes');
+        if (!matches.length) {
+          resEl.innerHTML = `<div style="padding:26px;text-align:center;font-size:12px;color:var(--mute);text-transform:uppercase;">По запросу «${q}» ничего не найдено</div>`;
+          return;
+        }
+
+        resEl.innerHTML = matches.map((p) => `
+          <button class="search-row" type="button" data-pick="${p.id}">
+            <canvas width="96" height="124" data-sprev="${p.id}"></canvas>
+            <div style="flex:1;">
+              <div style="font-size:10px;color:var(--mute);letter-spacing:0.04em;">${p.code} · ${p.category}</div>
+              <div style="font-size:12px;font-weight:500;text-transform:uppercase;margin-top:3px;">${p.name}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px;font-weight:500;">${fmtPrice(p.price)}</div>
+              <div class="chip-tag" style="margin-top:4px;">${p.tag}</div>
+            </div>
+          </button>
+        `).join('');
+
+        resEl.querySelectorAll('canvas[data-sprev]').forEach((c) => {
+          renderProductCardPreview(c, c.dataset.sprev);
+        });
+
+        resEl.querySelectorAll('[data-pick]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            loadProduct(btn.dataset.pick);
+            closeAllModals();
+          });
+        });
+      }
+
+      /* ================= 7. ЛИЧНЫЙ КАБИНЕТ (ВОЙТИ / СОХРАНЕННЫЕ / ЗАКАЗЫ) ================= */
+      function renderAccountModal() {
+        document.getElementById('acctStatus').textContent = user ? user.email.toUpperCase() : 'ГОСТЬ';
+        const body = document.getElementById('accountBody');
+
+        const tabsHtml = `
+          <div class="acct-tabs">
+            <button class="filter-tab${accountTab === 'login' ? ' on' : ''}" type="button" data-atab="login">${user ? 'Профиль' : 'Вход'}</button>
+            <button class="filter-tab${accountTab === 'saved' ? ' on' : ''}" type="button" data-atab="saved">Сохраненные (${savedIds.size})</button>
+            <button class="filter-tab${accountTab === 'orders' ? ' on' : ''}" type="button" data-atab="orders">Заказы (${orders.length})</button>
+          </div>
+        `;
+
+        let contentHtml = '';
+        if (accountTab === 'login') {
+          if (user) {
+            contentHtml = `
+              <div style="background:#f7f8fa;padding:18px;margin-bottom:16px;">
+                <div style="font-size:11px;color:var(--mute);text-transform:uppercase;">АКТИВНЫЙ ПРОФИЛЬ</div>
+                <div style="font-size:14px;font-weight:500;margin-top:6px;">${user.name}</div>
+                <div style="font-size:12px;color:var(--mute);margin-top:2px;">${user.email}</div>
+              </div>
+              <button class="btn-sec" type="button" id="logoutBtn">Выйти из аккаунта</button>
+            `;
+          } else {
+            contentHtml = `
+              <form id="loginForm" novalidate>
+                <div class="field-group">
+                  <label class="field-lbl" for="lName">Ваше имя</label>
+                  <input id="lName" class="field-inp" type="text" placeholder="Анна Соколова" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-lbl" for="lEmail">Email</label>
+                  <input id="lEmail" class="field-inp" type="email" placeholder="anna@kontur04.ru" required />
+                </div>
+                <div id="loginErr" class="field-err" style="margin-bottom:10px;">Введите имя и корректный email.</div>
+                <button class="btn-primary full" type="submit">Войти в кабинет KONTUR/04</button>
+              </form>
+            `;
+          }
+        } else if (accountTab === 'saved') {
+          if (!savedIds.size) {
+            contentHtml = `<div style="padding:30px 10px;text-align:center;color:var(--mute);font-size:12px;text-transform:uppercase;">Нет сохраненных моделей. Нажмите «Сохранить» на карточке изделия.</div>`;
+          } else {
+            contentHtml = `<div class="search-res">${Array.from(savedIds).map((id) => {
+              const p = getProduct(id);
+              return `
+                <div class="search-row" style="cursor:default;">
+                  <canvas width="96" height="124" data-sav-prev="${p.id}"></canvas>
+                  <div style="flex:1;">
+                    <div style="font-size:11.5px;font-weight:500;text-transform:uppercase;">${p.name}</div>
+                    <div style="font-size:11px;color:var(--mute);margin-top:4px;">${fmtPrice(p.price)}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn-primary" style="height:32px;font-size:10.5px;padding:0 10px;" type="button" data-open-sav="${p.id}">${p.type === 'video' ? '360°' : 'Открыть'}</button>
+                    <button class="btn-sec" style="height:32px;font-size:10.5px;padding:0 10px;" type="button" data-rm-sav="${p.id}">×</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>`;
+          }
+        } else {
+          if (!orders.length) {
+            contentHtml = `<div style="padding:30px 10px;text-align:center;color:var(--mute);font-size:12px;text-transform:uppercase;">Оформленных заказов пока нет.</div>`;
+          } else {
+            contentHtml = orders.map((o) => `
+              <div style="background:#f7f8fa;padding:14px;margin-bottom:10px;font-size:11.5px;line-height:1.55;">
+                <div style="display:flex;justify-content:space-between;font-weight:500;">
+                  <span>ЗАКАЗ #${o.number}</span>
+                  <span>${fmtPrice(o.total)}</span>
+                </div>
+                <div style="color:var(--mute);margin-top:4px;">${o.delivery} · ${o.payment}</div>
+                <div style="margin-top:6px;">${o.items.map((it) => `${it.title} (${it.size} × ${it.qty})`).join(', ')}</div>
+              </div>
+            `).join('');
+          }
+        }
+
+        body.innerHTML = tabsHtml + contentHtml;
+
+        body.querySelectorAll('[data-atab]').forEach((b) => {
+          b.addEventListener('click', () => {
+            accountTab = b.dataset.atab;
+            renderAccountModal();
+          });
+        });
+
+        const lf = document.getElementById('loginForm');
+        if (lf) {
+          lf.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const n = document.getElementById('lName').value.trim();
+            const em = document.getElementById('lEmail').value.trim();
+            if (!n || !em.includes('@')) {
+              document.getElementById('loginErr').classList.add('show');
+              return;
+            }
+            user = { name: n, email: em };
+            loginBtn.textContent = 'Кабинет';
+            renderAccountModal();
+          });
+        }
+
+        const lb = document.getElementById('logoutBtn');
+        if (lb) {
+          lb.addEventListener('click', () => {
+            user = null;
+            loginBtn.textContent = 'Войти';
+            renderAccountModal();
+          });
+        }
+
+        body.querySelectorAll('canvas[data-sav-prev]').forEach((c) => {
+          renderProductCardPreview(c, c.dataset.savPrev);
+        });
+
+        body.querySelectorAll('[data-open-sav]').forEach((b) => {
+          b.addEventListener('click', () => {
+            loadProduct(b.dataset.openSav);
+            closeAllModals();
+          });
+        });
+
+        body.querySelectorAll('[data-rm-sav]').forEach((b) => {
+          b.addEventListener('click', () => {
+            savedIds.delete(b.dataset.rmSav);
+            updateSaveButtonUI();
+            renderAccountModal();
+          });
+        });
+      }
+
+      /* ================= 8. ОПЛАТА ДОЛЯМИ MODAL ================= */
+      function renderInstalmentModal() {
+        const prod = getProduct(currentId);
+        const part = Math.round(prod.price / 4);
+        document.getElementById('instalmentBody').innerHTML = `
+          <p class="serif" style="margin-bottom:18px;">
+            Разделите стоимость «${prod.name}» (${fmtPrice(prod.price)}) на 4 равных платежа без процентов и скрытых комиссий.
+          </p>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;">
+            <div style="background:#f7f8fa;padding:12px;">
+              <div style="font-size:10px;color:var(--mute);">СЕГОДНЯ</div>
+              <div style="font-size:13px;font-weight:500;margin-top:6px;">${fmtPrice(part)}</div>
+            </div>
+            <div style="background:#f7f8fa;padding:12px;">
+              <div style="font-size:10px;color:var(--mute);">ЧЕРЕЗ 2 НЕДЕЛИ</div>
+              <div style="font-size:13px;font-weight:500;margin-top:6px;">${fmtPrice(part)}</div>
+            </div>
+            <div style="background:#f7f8fa;padding:12px;">
+              <div style="font-size:10px;color:var(--mute);">ЧЕРЕЗ 4 НЕДЕЛИ</div>
+              <div style="font-size:13px;font-weight:500;margin-top:6px;">${fmtPrice(part)}</div>
+            </div>
+            <div style="background:#f7f8fa;padding:12px;">
+              <div style="font-size:10px;color:var(--mute);">ЧЕРЕЗ 6 НЕДЕЛЬ</div>
+              <div style="font-size:13px;font-weight:500;margin-top:6px;">${fmtPrice(prod.price - part * 3)}</div>
+            </div>
+          </div>
+          <button class="btn-primary full" type="button" id="instBuyBtn">Оформить долями сейчас</button>
+        `;
+        document.getElementById('instBuyBtn').addEventListener('click', () => {
+          checkoutPayment = 'dolyame';
+          if (!cart.some((c) => c.productId === currentId && c.size === selectedSize)) {
+            addItemToCartState(currentId, selectedSize);
+            syncBagCount(true);
+          }
+          openModal('checkout');
+        });
+      }
+
+      /* ================= INITIALIZE FLAGSHIP PRODUCT ================= */
+      loadProduct('puffer');
+    })();
+  </script>
+</body>
+</html>

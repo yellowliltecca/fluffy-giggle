@@ -1,0 +1,6 @@
+{
+  "name": "Spin Product",
+  "description": "OKTA/9 — 360° interactive fashion product page for The contour lines metallic puffer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
